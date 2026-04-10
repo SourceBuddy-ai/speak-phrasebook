@@ -1,0 +1,16 @@
+{
+  "name": "Speak — offline emergency phrasebook",
+  "short_name": "Speak",
+  "description": "Offline emergency phrasebook in 20 languages. Public domain. No internet required.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0d10",
+  "theme_color": "#0b0d10",
+  "lang": "en",
+  "categories": ["utilities", "travel", "health"],
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

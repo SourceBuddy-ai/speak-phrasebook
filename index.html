@@ -1,0 +1,1848 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=5">
+<meta name="theme-color" content="#0b0d10">
+<meta name="description" content="Offline emergency phrasebook. Say critical things in 20 languages. Free, public domain, no internet required.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Speak">
+<title>Speak — offline emergency phrasebook</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root{
+  --bg:#0b0d10; --surface:#151920; --surface-2:#1d222c; --border:#2a3140;
+  --text:#eef2f6; --muted:#98a2b3; --dim:#667085;
+  --red:#ef4444; --red-dim:#7f1d1d; --green:#22c55e; --blue:#3b82f6; --yellow:#eab308;
+  --accent:#f59e0b;
+  --radius:14px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans","Noto Sans Arabic","Noto Sans Bengali","Noto Sans Devanagari","Noto Sans JP","Noto Sans SC","Noto Sans Thai",sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--font);-webkit-font-smoothing:antialiased;overscroll-behavior-y:contain}
+body{min-height:100dvh;font-size:16px;line-height:1.4}
+button{font-family:inherit;font-size:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+input,select,textarea{font-family:inherit;font-size:inherit;color:inherit;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;width:100%}
+input:focus{outline:2px solid var(--blue);outline-offset:-1px}
+::-webkit-scrollbar{display:none}
+
+/* App shell */
+#app{max-width:760px;margin:0 auto;padding:0 16px calc(120px + env(safe-area-inset-bottom)) 16px;padding-top:calc(12px + env(safe-area-inset-top))}
+.header{display:flex;gap:8px;align-items:center;padding:8px 0 12px 0;position:sticky;top:0;background:linear-gradient(var(--bg) 70%,transparent);z-index:5}
+.brand{font-weight:800;font-size:22px;letter-spacing:-0.02em;margin-right:auto}
+.brand .dot{color:var(--accent)}
+.iconbtn{width:42px;height:42px;border-radius:12px;background:var(--surface);border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;font-size:19px}
+.iconbtn:active{background:var(--surface-2)}
+.pill{display:inline-flex;align-items:center;gap:6px;height:42px;padding:0 14px;border-radius:12px;background:var(--surface);border:1px solid var(--border);font-size:14px;font-weight:600;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill small{color:var(--muted);font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+
+/* Language bar */
+.langbar{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.langbar .slot{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;text-align:left;min-height:62px;display:flex;flex-direction:column;gap:2px;position:relative}
+.langbar .slot:active{background:var(--surface-2)}
+.langbar .slot .label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.langbar .slot .value{font-size:17px;font-weight:700}
+.langbar .slot .empty{color:var(--dim);font-weight:500}
+.langbar .arrow{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--dim);font-size:14px}
+.langbar .swap{position:absolute;right:-10px;top:50%;transform:translate(50%,-50%);width:32px;height:32px;border-radius:50%;background:var(--accent);color:#0b0d10;display:flex;align-items:center;justify-content:center;font-size:14px;z-index:1;border:3px solid var(--bg);font-weight:900}
+
+/* Emergency bar */
+.ebar{display:flex;gap:10px;margin-bottom:16px}
+.ebar .emergency{flex:1;background:var(--red);color:#fff;border-radius:14px;padding:16px;font-weight:800;font-size:17px;letter-spacing:.02em;display:flex;align-items:center;justify-content:center;gap:10px;text-transform:uppercase;min-height:60px}
+.ebar .emergency:active{background:#b91c1c}
+.ebar .yes,.ebar .no{width:72px;border-radius:14px;font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border);background:var(--surface)}
+.ebar .yes{color:var(--green)}
+.ebar .no{color:var(--red)}
+.ebar .yes:active,.ebar .no:active{background:var(--surface-2)}
+
+/* Search */
+.search{margin-bottom:14px;position:relative}
+.search input{padding-left:40px;height:46px;border-radius:12px}
+.search::before{content:"⌕";position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:18px;pointer-events:none}
+
+/* Category sections */
+.cat{margin-bottom:22px}
+.cat h2{margin:0 0 8px 0;font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:700;padding:0 4px}
+.cat.emer h2{color:var(--red)}
+.plist{display:flex;flex-direction:column;gap:8px}
+.prow{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;text-align:left;min-height:64px;display:flex;align-items:center;gap:12px;font-size:17px;font-weight:500;line-height:1.3;transition:background .08s}
+.prow:active{background:var(--surface-2)}
+.prow.fav::before{content:"★";color:var(--accent);margin-right:-4px}
+.prow .txt{flex:1}
+.prow .hint{color:var(--muted);font-size:13px;font-weight:400;margin-top:3px}
+.cat.emer .prow{border-color:var(--red-dim)}
+
+/* Numbers pad */
+.numgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.numgrid button{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 0;font-size:22px;font-weight:800}
+.numgrid button:active{background:var(--surface-2)}
+
+/* Language picker */
+.picker{position:fixed;inset:0;background:var(--bg);z-index:100;overflow-y:auto;padding:16px;padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.picker .phead{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.picker .phead h1{font-size:22px;margin:0;flex:1;font-weight:800;letter-spacing:-0.02em}
+.picker .phead .close{width:42px;height:42px;border-radius:12px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:22px}
+.picker .pinfo{color:var(--muted);font-size:14px;margin-bottom:14px;padding:0 4px}
+.picker .plangs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.picker .lbtn{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;text-align:left;display:flex;flex-direction:column;gap:2px;min-height:74px}
+.picker .lbtn:active{background:var(--surface-2)}
+.picker .lbtn.active{background:var(--surface-2);border-color:var(--accent)}
+.picker .lbtn .native{font-size:18px;font-weight:700}
+.picker .lbtn .eng{font-size:13px;color:var(--muted);font-weight:500}
+
+/* Phrase display modal */
+.showmodal{position:fixed;inset:0;background:#ffffff;z-index:200;display:flex;flex-direction:column;color:#000000}
+.showmodal .mhead{display:flex;align-items:center;gap:8px;padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top));border-bottom:1px solid #e5e7eb;background:#f9fafb}
+.showmodal .mhead .back{width:44px;height:44px;border-radius:10px;background:#ffffff;border:1px solid #e5e7eb;display:flex;align-items:center;justify-content:center;font-size:22px;color:#000}
+.showmodal .mhead .tgtpick{flex:1;display:flex;flex-direction:column;align-items:flex-start;background:#ffffff;border:1px solid #e5e7eb;border-radius:10px;padding:6px 12px;min-height:44px;color:#000}
+.showmodal .mhead .tgtpick small{font-size:10px;color:#6b7280;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.showmodal .mhead .tgtpick span{font-size:15px;font-weight:700}
+.showmodal .mhead .speak{width:44px;height:44px;border-radius:10px;background:var(--blue);color:#fff;border:0;display:flex;align-items:center;justify-content:center;font-size:22px}
+.showmodal .mhead .speak:disabled{background:#d1d5db;color:#6b7280}
+.showmodal .mbody{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;overflow:auto}
+.showmodal .mbody .src{font-size:15px;color:#6b7280;margin-bottom:8px;max-width:90%}
+.showmodal .mbody .tgt{font-size:min(13vw,72px);font-weight:800;line-height:1.15;color:#000;max-width:100%;word-wrap:break-word}
+.showmodal .mbody .tgt.rtl{direction:rtl}
+.showmodal .mbody .roman{margin-top:18px;font-size:min(5vw,24px);color:#6b7280;font-style:italic;max-width:90%}
+.showmodal .mbody .catbadge{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:#6b7280;font-weight:700;margin-bottom:12px}
+.showmodal .mfoot{padding:12px 16px;padding-bottom:calc(12px + env(safe-area-inset-bottom));border-top:1px solid #e5e7eb;background:#f9fafb;display:flex;gap:10px}
+.showmodal .mfoot button{flex:1;padding:14px;border-radius:10px;background:#ffffff;border:1px solid #e5e7eb;font-weight:600;color:#000}
+.showmodal .mfoot button.fav.on{background:#fef3c7;border-color:#f59e0b;color:#92400e}
+
+/* Big display (yes/no/number huge) */
+.bigdisp{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff;color:#000}
+.bigdisp.yes{background:#22c55e;color:#fff}
+.bigdisp.no{background:#ef4444;color:#fff}
+.bigdisp .txt{font-size:min(40vw,320px);font-weight:900;line-height:1}
+.bigdisp .sub{font-size:22px;font-weight:600;margin-top:16px;opacity:.9}
+.bigdisp .tapclose{position:absolute;top:calc(12px + env(safe-area-inset-top));right:16px;background:rgba(0,0,0,.15);color:inherit;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px}
+
+/* Settings modal */
+.settings{position:fixed;inset:0;background:var(--bg);z-index:150;overflow-y:auto;padding:16px;padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.settings .shead{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.settings .shead h1{margin:0;flex:1;font-size:22px;font-weight:800;letter-spacing:-0.02em}
+.settings .shead .close{width:42px;height:42px;border-radius:12px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:22px}
+.settings h3{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:700;margin:22px 0 8px 0}
+.settings .field{margin-bottom:10px}
+.settings .field label{display:block;color:var(--muted);font-size:13px;margin-bottom:6px}
+.settings .info{color:var(--muted);font-size:13px;line-height:1.5;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px}
+.settings .info b{color:var(--text)}
+.settings .dangerbtn{background:var(--red);color:#fff;width:100%;padding:14px;border-radius:12px;font-weight:700;margin-top:6px}
+.settings .btn{background:var(--surface);border:1px solid var(--border);color:var(--text);width:100%;padding:14px;border-radius:12px;font-weight:600;margin-top:6px}
+
+/* Install hint */
+.installhint{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));background:var(--surface);border:1px solid var(--accent);border-radius:14px;padding:14px;display:none;align-items:center;gap:12px;z-index:50;max-width:728px;margin:0 auto}
+.installhint.show{display:flex}
+.installhint .msg{flex:1;font-size:14px}
+.installhint .msg b{color:var(--accent)}
+.installhint button{padding:10px 14px;border-radius:10px;background:var(--accent);color:#0b0d10;font-weight:700}
+.installhint .dismiss{background:transparent;color:var(--muted);padding:8px;border:0}
+
+/* Empty state */
+.empty{padding:40px 20px;text-align:center;color:var(--muted)}
+.empty .big{font-size:42px;margin-bottom:12px}
+
+/* Footer attribution */
+.foot{padding:24px 0;text-align:center;color:var(--dim);font-size:12px;line-height:1.6}
+.foot a{color:var(--muted)}
+
+@media print {
+  body{background:#fff;color:#000}
+  .header,.langbar,.ebar,.search,.iconbtn,.installhint,.foot{display:none}
+  .prow{border:1px solid #000;padding:12px;margin-bottom:6px;page-break-inside:avoid}
+}
+
+/* RTL for phrase text */
+.rtl{direction:rtl;text-align:right}
+
+/* Spinner for installing etc */
+.spin{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--text);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.hidden{display:none !important}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ============================================================
+   Speak — offline emergency phrasebook
+   Public domain (CC0 1.0). No servers, no tracking, no accounts.
+   ============================================================ */
+
+/* ---------- LANGUAGES ---------- */
+const LANGUAGES = [
+  {code:'en', name:'English',          native:'English',            rtl:false, tts:'en-US'},
+  {code:'es', name:'Spanish',          native:'Español',            rtl:false, tts:'es-ES'},
+  {code:'zh', name:'Mandarin Chinese', native:'中文',                rtl:false, tts:'zh-CN'},
+  {code:'hi', name:'Hindi',            native:'हिन्दी',                rtl:false, tts:'hi-IN'},
+  {code:'ar', name:'Arabic',           native:'العربية',             rtl:true,  tts:'ar-SA'},
+  {code:'fr', name:'French',           native:'Français',           rtl:false, tts:'fr-FR'},
+  {code:'bn', name:'Bengali',          native:'বাংলা',                rtl:false, tts:'bn-IN'},
+  {code:'pt', name:'Portuguese',       native:'Português',          rtl:false, tts:'pt-BR'},
+  {code:'ru', name:'Russian',          native:'Русский',            rtl:false, tts:'ru-RU'},
+  {code:'ur', name:'Urdu',             native:'اردو',                rtl:true,  tts:'ur-PK'},
+  {code:'id', name:'Indonesian',       native:'Bahasa Indonesia',   rtl:false, tts:'id-ID'},
+  {code:'sw', name:'Swahili',          native:'Kiswahili',          rtl:false, tts:'sw-KE'},
+  {code:'de', name:'German',           native:'Deutsch',            rtl:false, tts:'de-DE'},
+  {code:'ja', name:'Japanese',         native:'日本語',              rtl:false, tts:'ja-JP'},
+  {code:'vi', name:'Vietnamese',       native:'Tiếng Việt',         rtl:false, tts:'vi-VN'},
+  {code:'tr', name:'Turkish',          native:'Türkçe',             rtl:false, tts:'tr-TR'},
+  {code:'tl', name:'Filipino',         native:'Filipino',           rtl:false, tts:'fil-PH'},
+  {code:'fa', name:'Persian',          native:'فارسی',               rtl:true,  tts:'fa-IR'},
+  {code:'ht', name:'Haitian Creole',   native:'Kreyòl ayisyen',     rtl:false, tts:'ht-HT'},
+  {code:'uk', name:'Ukrainian',        native:'Українська',         rtl:false, tts:'uk-UA'},
+];
+const LANG_BY = Object.fromEntries(LANGUAGES.map(l=>[l.code,l]));
+
+/* ---------- CATEGORIES ---------- */
+const CATS = [
+  {key:'emergency', en:'Emergency', es:'Emergencia', zh:'紧急情况', hi:'आपातकाल', ar:'طوارئ', fr:'Urgence', bn:'জরুরি অবস্থা', pt:'Emergência', ru:'Экстренный случай', ur:'ہنگامی حالت', id:'Darurat', sw:'Dharura', de:'Notfall', ja:'緊急事態', vi:'Khẩn cấp', tr:'Acil durum', tl:'Emerhensiya', fa:'اورژانس', ht:'Ijans', uk:'Надзвичайна ситуація'},
+  {key:'medical',   en:'Medical',   es:'Médico',     zh:'医疗',     hi:'चिकित्सा', ar:'طبي',  fr:'Médical', bn:'চিকিৎসা',      pt:'Médico',     ru:'Медицинский',        ur:'طبی',         id:'Medis',   sw:'Matibabu', de:'Medizin', ja:'医療',        vi:'Y tế',      tr:'Tıbbi',       tl:'Medikal',     fa:'پزشکی',  ht:'Medikal', uk:'Медичне'},
+  {key:'safety',    en:'Safety & shelter', es:'Seguridad y refugio', zh:'安全与避难', hi:'सुरक्षा और आश्रय', ar:'السلامة والمأوى', fr:'Sécurité et abri', bn:'নিরাপত্তা ও আশ্রয়', pt:'Segurança e abrigo', ru:'Безопасность и укрытие', ur:'حفاظت اور پناہ', id:'Keselamatan dan tempat berlindung', sw:'Usalama na makazi', de:'Sicherheit und Unterkunft', ja:'安全と避難', vi:'An toàn và nơi trú ẩn', tr:'Güvenlik ve barınak', tl:'Kaligtasan at silungan', fa:'ایمنی و پناهگاه', ht:'Sekirite ak abri', uk:'Безпека та укриття'},
+  {key:'family',    en:'Family & people', es:'Familia y personas', zh:'家人与他人', hi:'परिवार और लोग', ar:'العائلة والناس', fr:'Famille et personnes', bn:'পরিবার ও মানুষ', pt:'Família e pessoas', ru:'Семья и люди', ur:'خاندان اور لوگ', id:'Keluarga dan orang', sw:'Familia na watu', de:'Familie und Personen', ja:'家族と人', vi:'Gia đình và mọi người', tr:'Aile ve insanlar', tl:'Pamilya at mga tao', fa:'خانواده و مردم', ht:'Fanmi ak moun', uk:'Сім\'я і люди'},
+  {key:'basic',     en:'Basic communication', es:'Comunicación básica', zh:'基本交流', hi:'बुनियादी बातचीत', ar:'تواصل أساسي', fr:'Communication de base', bn:'মৌলিক যোগাযোগ', pt:'Comunicação básica', ru:'Базовое общение', ur:'بنیادی بات چیت', id:'Komunikasi dasar', sw:'Mawasiliano ya msingi', de:'Grundkommunikation', ja:'基本の会話', vi:'Giao tiếp cơ bản', tr:'Temel iletişim', tl:'Pangunahing komunikasyon', fa:'ارتباط پایه', ht:'Kominikasyon debaz', uk:'Базове спілкування'},
+  {key:'directions',en:'Directions & movement', es:'Direcciones y movimiento', zh:'方向与移动', hi:'दिशा और गति', ar:'الاتجاهات والحركة', fr:'Directions et déplacement', bn:'দিকনির্দেশ ও চলাচল', pt:'Direções e movimento', ru:'Направления и движение', ur:'سمت اور حرکت', id:'Arah dan gerakan', sw:'Mwelekeo na harakati', de:'Richtungen und Bewegung', ja:'方向と移動', vi:'Hướng và di chuyển', tr:'Yön ve hareket', tl:'Direksyon at galaw', fa:'جهت‌ها و حرکت', ht:'Direksyon ak mouvman', uk:'Напрямки і рух'},
+];
+const CAT_BY = Object.fromEntries(CATS.map(c=>[c.key,c]));
+
+/* ---------- PHRASES ----------
+   Structure: {id, c: category, t: { lang: [text, romanization?] } }
+   Romanization is provided for non-Latin scripts so the speaker can
+   attempt to pronounce. Formal/polite register throughout.
+*/
+const P = [
+
+/* ---- EMERGENCY ---- */
+{id:'need_help',c:'emergency',t:{
+  en:['I need help.'],
+  es:['Necesito ayuda.'],
+  zh:['我需要帮助。','wǒ xūyào bāngzhù'],
+  hi:['मुझे मदद चाहिए।','mujhe madad chahiye'],
+  ar:['أحتاج مساعدة.','ahtaj musa\'ada'],
+  fr:['J\'ai besoin d\'aide.'],
+  bn:['আমার সাহায্য দরকার।','amar shahajyo dorkar'],
+  pt:['Preciso de ajuda.'],
+  ru:['Мне нужна помощь.','mne nuzhna pomoshch'],
+  ur:['مجھے مدد چاہیے۔','mujhe madad chahiye'],
+  id:['Saya butuh bantuan.'],
+  sw:['Nahitaji msaada.'],
+  de:['Ich brauche Hilfe.'],
+  ja:['助けてください。','tasukete kudasai'],
+  vi:['Tôi cần giúp đỡ.'],
+  tr:['Yardıma ihtiyacım var.'],
+  tl:['Kailangan ko ng tulong.'],
+  fa:['کمک می‌خواهم.','komak mikhaham'],
+  ht:['Mwen bezwen èd.'],
+  uk:['Мені потрібна допомога.','meni potribna dopomoha'],
+}},
+
+{id:'emergency',c:'emergency',t:{
+  en:['This is an emergency.'],
+  es:['Esto es una emergencia.'],
+  zh:['这是紧急情况。','zhè shì jǐnjí qíngkuàng'],
+  hi:['यह आपातकाल है।','yeh aapatkaal hai'],
+  ar:['هذه حالة طارئة.','hadhihi halah tari\'ah'],
+  fr:['C\'est une urgence.'],
+  bn:['এটা জরুরি অবস্থা।','eta joruri obostha'],
+  pt:['Isto é uma emergência.'],
+  ru:['Это экстренный случай.','eto ekstrennyy sluchay'],
+  ur:['یہ ہنگامی صورتحال ہے۔','yeh hangami soorat-e-haal hai'],
+  id:['Ini keadaan darurat.'],
+  sw:['Hii ni dharura.'],
+  de:['Das ist ein Notfall.'],
+  ja:['緊急事態です。','kinkyū jitai desu'],
+  vi:['Đây là trường hợp khẩn cấp.'],
+  tr:['Bu bir acil durum.'],
+  tl:['Ito ay isang emerhensiya.'],
+  fa:['این یک اورژانس است.','in yek orzhans ast'],
+  ht:['Sa a se yon ijans.'],
+  uk:['Це надзвичайна ситуація.','tse nadzvychaina sytuatsiia'],
+}},
+
+{id:'call_ambulance',c:'emergency',t:{
+  en:['Please call an ambulance.'],
+  es:['Por favor, llame a una ambulancia.'],
+  zh:['请叫救护车。','qǐng jiào jiùhùchē'],
+  hi:['कृपया एम्बुलेंस बुलाइए।','kripya ambulance bulaiye'],
+  ar:['من فضلك اتصل بسيارة إسعاف.','min fadlik ittasil bi-sayyarat is\'af'],
+  fr:['Appelez une ambulance, s\'il vous plaît.'],
+  bn:['দয়া করে অ্যাম্বুলেন্স ডাকুন।','doya kore ambulance dakun'],
+  pt:['Por favor, chame uma ambulância.'],
+  ru:['Пожалуйста, вызовите скорую.','pozhaluysta, vyzovite skoruyu'],
+  ur:['براہ کرم ایمبولینس بلائیں۔','barah-e-karam ambulance bulayen'],
+  id:['Tolong panggilkan ambulans.'],
+  sw:['Tafadhali piga simu gari la wagonjwa.'],
+  de:['Bitte rufen Sie einen Krankenwagen.'],
+  ja:['救急車を呼んでください。','kyūkyūsha o yonde kudasai'],
+  vi:['Xin gọi xe cứu thương.'],
+  tr:['Lütfen ambulans çağırın.'],
+  tl:['Pakitawag po ng ambulansya.'],
+  fa:['لطفاً آمبولانس خبر کنید.','lotfan ambulans khabar konid'],
+  ht:['Tanpri rele yon anbilans.'],
+  uk:['Будь ласка, викличте швидку.','budʹ laska, vyklychte shvydku'],
+}},
+
+{id:'call_police',c:'emergency',t:{
+  en:['Please call the police.'],
+  es:['Por favor, llame a la policía.'],
+  zh:['请叫警察。','qǐng jiào jǐngchá'],
+  hi:['कृपया पुलिस को बुलाइए।','kripya police ko bulaiye'],
+  ar:['من فضلك اتصل بالشرطة.','min fadlik ittasil bi-ash-shurtah'],
+  fr:['Appelez la police, s\'il vous plaît.'],
+  bn:['দয়া করে পুলিশ ডাকুন।','doya kore police dakun'],
+  pt:['Por favor, chame a polícia.'],
+  ru:['Пожалуйста, вызовите полицию.','pozhaluysta, vyzovite politsiyu'],
+  ur:['براہ کرم پولیس کو بلائیں۔','barah-e-karam police ko bulayen'],
+  id:['Tolong panggilkan polisi.'],
+  sw:['Tafadhali piga simu polisi.'],
+  de:['Bitte rufen Sie die Polizei.'],
+  ja:['警察を呼んでください。','keisatsu o yonde kudasai'],
+  vi:['Xin gọi cảnh sát.'],
+  tr:['Lütfen polisi arayın.'],
+  tl:['Pakitawag po ng pulis.'],
+  fa:['لطفاً پلیس را خبر کنید.','lotfan polis ra khabar konid'],
+  ht:['Tanpri rele lapolis.'],
+  uk:['Будь ласка, викличте поліцію.','budʹ laska, vyklychte politsiiu'],
+}},
+
+{id:'someone_hurt',c:'emergency',t:{
+  en:['Someone is hurt.'],
+  es:['Alguien está herido.'],
+  zh:['有人受伤了。','yǒurén shòushāng le'],
+  hi:['कोई घायल है।','koi ghayal hai'],
+  ar:['شخص ما مصاب.','shakhs ma musaab'],
+  fr:['Quelqu\'un est blessé.'],
+  bn:['কেউ আহত হয়েছে।','keu ahoto hoyeche'],
+  pt:['Alguém está ferido.'],
+  ru:['Кто-то ранен.','kto-to ranen'],
+  ur:['کوئی زخمی ہے۔','koi zakhmi hai'],
+  id:['Ada yang terluka.'],
+  sw:['Mtu amejeruhiwa.'],
+  de:['Jemand ist verletzt.'],
+  ja:['けが人がいます。','keganin ga imasu'],
+  vi:['Có người bị thương.'],
+  tr:['Biri yaralı.'],
+  tl:['May nasaktan.'],
+  fa:['کسی زخمی است.','kasi zakhmi ast'],
+  ht:['Gen yon moun ki blese.'],
+  uk:['Хтось поранений.','khtos poranenyi'],
+}},
+
+{id:'i_am_hurt',c:'emergency',t:{
+  en:['I am hurt.'],
+  es:['Estoy herido.'],
+  zh:['我受伤了。','wǒ shòushāng le'],
+  hi:['मैं घायल हूँ।','main ghayal hoon'],
+  ar:['أنا مصاب.','ana musaab'],
+  fr:['Je suis blessé.'],
+  bn:['আমি আহত।','ami ahoto'],
+  pt:['Estou ferido.'],
+  ru:['Я ранен.','ya ranen'],
+  ur:['میں زخمی ہوں۔','main zakhmi hoon'],
+  id:['Saya terluka.'],
+  sw:['Nimejeruhiwa.'],
+  de:['Ich bin verletzt.'],
+  ja:['けがをしました。','kega o shimashita'],
+  vi:['Tôi bị thương.'],
+  tr:['Yaralıyım.'],
+  tl:['Nasaktan ako.'],
+  fa:['من زخمی شده‌ام.','man zakhmi shodeh-am'],
+  ht:['Mwen blese.'],
+  uk:['Я поранений.','ya poranenyi'],
+}},
+
+{id:'i_am_bleeding',c:'emergency',t:{
+  en:['I am bleeding.'],
+  es:['Estoy sangrando.'],
+  zh:['我在流血。','wǒ zài liúxiě'],
+  hi:['मुझे खून बह रहा है।','mujhe khoon bah raha hai'],
+  ar:['أنا أنزف.','ana anzif'],
+  fr:['Je saigne.'],
+  bn:['আমার রক্তপাত হচ্ছে।','amar roktopat hocche'],
+  pt:['Estou sangrando.'],
+  ru:['У меня кровотечение.','u menya krovotechenie'],
+  ur:['میرا خون بہہ رہا ہے۔','mera khoon beh raha hai'],
+  id:['Saya berdarah.'],
+  sw:['Natokwa na damu.'],
+  de:['Ich blute.'],
+  ja:['出血しています。','shukketsu shiteimasu'],
+  vi:['Tôi đang chảy máu.'],
+  tr:['Kanıyorum.'],
+  tl:['Dumudugo ako.'],
+  fa:['دارم خونریزی می‌کنم.','daram khunrizi mikonam'],
+  ht:['M ap senyen.'],
+  uk:['У мене кровотеча.','u mene krovotecha'],
+}},
+
+{id:'cant_breathe',c:'emergency',t:{
+  en:['I cannot breathe.'],
+  es:['No puedo respirar.'],
+  zh:['我无法呼吸。','wǒ wúfǎ hūxī'],
+  hi:['मैं सांस नहीं ले पा रहा।','main saans nahin le pa raha'],
+  ar:['لا أستطيع التنفس.','la astati\' at-tanaffus'],
+  fr:['Je ne peux pas respirer.'],
+  bn:['আমি শ্বাস নিতে পারছি না।','ami shas nite parchi na'],
+  pt:['Não consigo respirar.'],
+  ru:['Я не могу дышать.','ya ne mogu dyshat\''],
+  ur:['میں سانس نہیں لے سکتا۔','main saans nahin le sakta'],
+  id:['Saya tidak bisa bernapas.'],
+  sw:['Siwezi kupumua.'],
+  de:['Ich kann nicht atmen.'],
+  ja:['息ができません。','iki ga dekimasen'],
+  vi:['Tôi không thở được.'],
+  tr:['Nefes alamıyorum.'],
+  tl:['Hindi ako makahinga.'],
+  fa:['نمی‌توانم نفس بکشم.','nemitavanam nafas bekesham'],
+  ht:['Mwen pa ka respire.'],
+  uk:['Я не можу дихати.','ya ne mozhu dykhaty'],
+}},
+
+{id:'fire',c:'emergency',t:{
+  en:['There is a fire.'],
+  es:['Hay un incendio.'],
+  zh:['有火灾。','yǒu huǒzāi'],
+  hi:['आग लगी है।','aag lagi hai'],
+  ar:['هناك حريق.','hunaka hariq'],
+  fr:['Il y a un incendie.'],
+  bn:['আগুন লেগেছে।','agun legeche'],
+  pt:['Há um incêndio.'],
+  ru:['Пожар.','pozhar'],
+  ur:['آگ لگی ہے۔','aag lagi hai'],
+  id:['Ada kebakaran.'],
+  sw:['Kuna moto.'],
+  de:['Es brennt.'],
+  ja:['火事です。','kaji desu'],
+  vi:['Có cháy.'],
+  tr:['Yangın var.'],
+  tl:['May sunog.'],
+  fa:['آتش‌سوزی است.','atash-suzi ast'],
+  ht:['Gen dife.'],
+  uk:['Пожежа.','pozhezha'],
+}},
+
+{id:'help_me_please',c:'emergency',t:{
+  en:['Help me, please.'],
+  es:['Ayúdeme, por favor.'],
+  zh:['请帮帮我。','qǐng bāng bāng wǒ'],
+  hi:['कृपया मेरी मदद कीजिए।','kripya meri madad kijiye'],
+  ar:['ساعدني من فضلك.','saa\'idni min fadlik'],
+  fr:['Aidez-moi, s\'il vous plaît.'],
+  bn:['দয়া করে আমাকে সাহায্য করুন।','doya kore amake shahajyo korun'],
+  pt:['Ajude-me, por favor.'],
+  ru:['Помогите, пожалуйста.','pomogite, pozhaluysta'],
+  ur:['براہ کرم میری مدد کریں۔','barah-e-karam meri madad karen'],
+  id:['Tolong saya.'],
+  sw:['Tafadhali nisaidie.'],
+  de:['Bitte helfen Sie mir.'],
+  ja:['助けてください。','tasukete kudasai'],
+  vi:['Xin hãy giúp tôi.'],
+  tr:['Lütfen bana yardım edin.'],
+  tl:['Pakitulungan po ninyo ako.'],
+  fa:['لطفاً کمکم کنید.','lotfan komakam konid'],
+  ht:['Tanpri ede mwen.'],
+  uk:['Будь ласка, допоможіть мені.','budʹ laska, dopomozhitʹ meni'],
+}},
+
+/* ---- MEDICAL ---- */
+{id:'need_doctor',c:'medical',t:{
+  en:['I need a doctor.'],
+  es:['Necesito un médico.'],
+  zh:['我需要医生。','wǒ xūyào yīshēng'],
+  hi:['मुझे डॉक्टर चाहिए।','mujhe doctor chahiye'],
+  ar:['أحتاج إلى طبيب.','ahtaj ila tabib'],
+  fr:['J\'ai besoin d\'un médecin.'],
+  bn:['আমার একজন ডাক্তার দরকার।','amar ekjon daktar dorkar'],
+  pt:['Preciso de um médico.'],
+  ru:['Мне нужен врач.','mne nuzhen vrach'],
+  ur:['مجھے ڈاکٹر چاہیے۔','mujhe doctor chahiye'],
+  id:['Saya butuh dokter.'],
+  sw:['Nahitaji daktari.'],
+  de:['Ich brauche einen Arzt.'],
+  ja:['医者が必要です。','isha ga hitsuyō desu'],
+  vi:['Tôi cần bác sĩ.'],
+  tr:['Doktora ihtiyacım var.'],
+  tl:['Kailangan ko ng doktor.'],
+  fa:['به پزشک نیاز دارم.','be pezeshk niaz daram'],
+  ht:['Mwen bezwen yon doktè.'],
+  uk:['Мені потрібен лікар.','meni potriben likar'],
+}},
+
+{id:'where_hospital',c:'medical',t:{
+  en:['Where is the hospital?'],
+  es:['¿Dónde está el hospital?'],
+  zh:['医院在哪里？','yīyuàn zài nǎlǐ'],
+  hi:['अस्पताल कहाँ है?','aspataal kahan hai'],
+  ar:['أين المستشفى؟','ayna al-mustashfa'],
+  fr:['Où est l\'hôpital ?'],
+  bn:['হাসপাতাল কোথায়?','hashpatal kothay'],
+  pt:['Onde fica o hospital?'],
+  ru:['Где больница?','gde bol\'nitsa'],
+  ur:['ہسپتال کہاں ہے؟','hospital kahan hai'],
+  id:['Di mana rumah sakit?'],
+  sw:['Hospitali iko wapi?'],
+  de:['Wo ist das Krankenhaus?'],
+  ja:['病院はどこですか？','byōin wa doko desu ka'],
+  vi:['Bệnh viện ở đâu?'],
+  tr:['Hastane nerede?'],
+  tl:['Nasaan ang ospital?'],
+  fa:['بیمارستان کجاست؟','bimarestan kojast'],
+  ht:['Kote lopital la ye?'],
+  uk:['Де лікарня?','de likarnia'],
+}},
+
+{id:'chest_pain',c:'medical',t:{
+  en:['I have chest pain.'],
+  es:['Tengo dolor en el pecho.'],
+  zh:['我胸口疼。','wǒ xiōngkǒu téng'],
+  hi:['मेरे सीने में दर्द है।','mere seene mein dard hai'],
+  ar:['عندي ألم في الصدر.','\'indi alam fi as-sadr'],
+  fr:['J\'ai une douleur à la poitrine.'],
+  bn:['আমার বুকে ব্যথা।','amar buke betha'],
+  pt:['Tenho dor no peito.'],
+  ru:['У меня боль в груди.','u menya bol\' v grudi'],
+  ur:['مجھے سینے میں درد ہے۔','mujhe seene mein dard hai'],
+  id:['Saya sakit di dada.'],
+  sw:['Nina maumivu kifuani.'],
+  de:['Ich habe Brustschmerzen.'],
+  ja:['胸が痛いです。','mune ga itai desu'],
+  vi:['Tôi đau ngực.'],
+  tr:['Göğsümde ağrı var.'],
+  tl:['Masakit ang dibdib ko.'],
+  fa:['درد سینه دارم.','dard-e sine daram'],
+  ht:['Mwen gen doulè nan lestomak.'],
+  uk:['У мене болить у грудях.','u mene bolytʹ u hrudyakh'],
+}},
+
+{id:'pregnant',c:'medical',t:{
+  en:['I am pregnant.'],
+  es:['Estoy embarazada.'],
+  zh:['我怀孕了。','wǒ huáiyùn le'],
+  hi:['मैं गर्भवती हूँ।','main garbhavati hoon'],
+  ar:['أنا حامل.','ana hamil'],
+  fr:['Je suis enceinte.'],
+  bn:['আমি গর্ভবতী।','ami gorbhoboti'],
+  pt:['Estou grávida.'],
+  ru:['Я беременна.','ya beremenna'],
+  ur:['میں حاملہ ہوں۔','main hamila hoon'],
+  id:['Saya sedang hamil.'],
+  sw:['Nina mimba.'],
+  de:['Ich bin schwanger.'],
+  ja:['妊娠しています。','ninshin shiteimasu'],
+  vi:['Tôi đang mang thai.'],
+  tr:['Hamileyim.'],
+  tl:['Buntis ako.'],
+  fa:['من باردار هستم.','man bardar hastam'],
+  ht:['Mwen ansent.'],
+  uk:['Я вагітна.','ya vahitna'],
+}},
+
+{id:'diabetic',c:'medical',t:{
+  en:['I am diabetic.'],
+  es:['Soy diabético.'],
+  zh:['我有糖尿病。','wǒ yǒu tángniàobìng'],
+  hi:['मुझे मधुमेह है।','mujhe madhumeh hai'],
+  ar:['أنا مصاب بالسكري.','ana musaab bi-as-sukkari'],
+  fr:['Je suis diabétique.'],
+  bn:['আমার ডায়াবেটিস আছে।','amar diabetes ache'],
+  pt:['Sou diabético.'],
+  ru:['У меня диабет.','u menya diabet'],
+  ur:['مجھے ذیابیطس ہے۔','mujhe ziyabetees hai'],
+  id:['Saya menderita diabetes.'],
+  sw:['Nina ugonjwa wa kisukari.'],
+  de:['Ich bin Diabetiker.'],
+  ja:['糖尿病があります。','tōnyōbyō ga arimasu'],
+  vi:['Tôi bị tiểu đường.'],
+  tr:['Şeker hastasıyım.'],
+  tl:['May diabetes ako.'],
+  fa:['من دیابت دارم.','man diabet daram'],
+  ht:['Mwen gen dyabèt.'],
+  uk:['У мене діабет.','u mene diabet'],
+}},
+
+{id:'heart_condition',c:'medical',t:{
+  en:['I have a heart condition.'],
+  es:['Tengo una enfermedad del corazón.'],
+  zh:['我有心脏病。','wǒ yǒu xīnzàngbìng'],
+  hi:['मुझे दिल की बीमारी है।','mujhe dil ki beemari hai'],
+  ar:['عندي مرض في القلب.','\'indi marad fi al-qalb'],
+  fr:['J\'ai une maladie cardiaque.'],
+  bn:['আমার হৃদরোগ আছে।','amar hridrog ache'],
+  pt:['Tenho uma doença cardíaca.'],
+  ru:['У меня болезнь сердца.','u menya bolezn\' serdtsa'],
+  ur:['مجھے دل کی بیماری ہے۔','mujhe dil ki beemari hai'],
+  id:['Saya punya penyakit jantung.'],
+  sw:['Nina ugonjwa wa moyo.'],
+  de:['Ich habe eine Herzkrankheit.'],
+  ja:['心臓病があります。','shinzōbyō ga arimasu'],
+  vi:['Tôi bị bệnh tim.'],
+  tr:['Kalp hastalığım var.'],
+  tl:['May sakit ako sa puso.'],
+  fa:['بیماری قلبی دارم.','bimari-ye qalbi daram'],
+  ht:['Mwen gen pwoblèm kè.'],
+  uk:['У мене хвороба серця.','u mene khvoroba sertsia'],
+}},
+
+{id:'allergic',c:'medical',t:{
+  en:['I have an allergy. Please check my card.'],
+  es:['Tengo una alergia. Por favor, revise mi tarjeta.'],
+  zh:['我有过敏症，请查看我的卡片。','wǒ yǒu guòmǐnzhèng, qǐng chákàn wǒ de kǎpiàn'],
+  hi:['मुझे एलर्जी है। कृपया मेरा कार्ड देखें।','mujhe allergy hai. kripya mera card dekhen'],
+  ar:['عندي حساسية. من فضلك انظر بطاقتي.','\'indi hassasiyah. min fadlik undhur bitaqati'],
+  fr:['J\'ai une allergie. Veuillez vérifier ma carte.'],
+  bn:['আমার অ্যালার্জি আছে। দয়া করে আমার কার্ড দেখুন।','amar allergy ache. doya kore amar card dekhun'],
+  pt:['Tenho uma alergia. Por favor, veja o meu cartão.'],
+  ru:['У меня аллергия. Пожалуйста, посмотрите мою карту.','u menya allergiya. pozhaluysta, posmotrite moyu kartu'],
+  ur:['مجھے الرجی ہے۔ براہ کرم میرا کارڈ دیکھیں۔','mujhe allergy hai. barah-e-karam mera card dekhen'],
+  id:['Saya punya alergi. Tolong lihat kartu saya.'],
+  sw:['Nina mzio. Tafadhali angalia kadi yangu.'],
+  de:['Ich habe eine Allergie. Bitte sehen Sie auf meine Karte.'],
+  ja:['アレルギーがあります。カードを見てください。','arerugī ga arimasu. kādo o mite kudasai'],
+  vi:['Tôi bị dị ứng. Xin xem thẻ của tôi.'],
+  tr:['Alerjim var. Lütfen kartıma bakın.'],
+  tl:['May allergy ako. Pakitingnan po ang aking card.'],
+  fa:['من حساسیت دارم. لطفاً کارت من را ببینید.','man hassasiyat daram. lotfan kart-e man ra bebinid'],
+  ht:['Mwen gen alèji. Tanpri gade kat mwen an.'],
+  uk:['У мене алергія. Будь ласка, подивіться мою картку.','u mene alerhiia. budʹ laska, podyvitʹsia moiu kartku'],
+}},
+
+{id:'need_medicine',c:'medical',t:{
+  en:['I need my medicine.'],
+  es:['Necesito mi medicamento.'],
+  zh:['我需要我的药。','wǒ xūyào wǒ de yào'],
+  hi:['मुझे मेरी दवा चाहिए।','mujhe meri dawa chahiye'],
+  ar:['أحتاج إلى دوائي.','ahtaj ila dawa\'i'],
+  fr:['J\'ai besoin de mon médicament.'],
+  bn:['আমার ওষুধ দরকার।','amar oshudh dorkar'],
+  pt:['Preciso do meu remédio.'],
+  ru:['Мне нужно моё лекарство.','mne nuzhno moyo lekarstvo'],
+  ur:['مجھے اپنی دوا چاہیے۔','mujhe apni dawa chahiye'],
+  id:['Saya butuh obat saya.'],
+  sw:['Nahitaji dawa yangu.'],
+  de:['Ich brauche mein Medikament.'],
+  ja:['薬が必要です。','kusuri ga hitsuyō desu'],
+  vi:['Tôi cần thuốc của tôi.'],
+  tr:['İlacıma ihtiyacım var.'],
+  tl:['Kailangan ko ang gamot ko.'],
+  fa:['به داروی خود نیاز دارم.','be daru-ye khod niaz daram'],
+  ht:['Mwen bezwen medikaman mwen.'],
+  uk:['Мені потрібні мої ліки.','meni potribni moi liky'],
+}},
+
+{id:'child_sick',c:'medical',t:{
+  en:['My child is sick.'],
+  es:['Mi hijo está enfermo.'],
+  zh:['我的孩子生病了。','wǒ de háizi shēngbìng le'],
+  hi:['मेरा बच्चा बीमार है।','mera bachcha bimaar hai'],
+  ar:['طفلي مريض.','tifli marid'],
+  fr:['Mon enfant est malade.'],
+  bn:['আমার সন্তান অসুস্থ।','amar sontan oshustho'],
+  pt:['Meu filho está doente.'],
+  ru:['Мой ребёнок болен.','moy rebyonok bolen'],
+  ur:['میرا بچہ بیمار ہے۔','mera bachcha beemar hai'],
+  id:['Anak saya sakit.'],
+  sw:['Mtoto wangu ni mgonjwa.'],
+  de:['Mein Kind ist krank.'],
+  ja:['子供が病気です。','kodomo ga byōki desu'],
+  vi:['Con tôi bị ốm.'],
+  tr:['Çocuğum hasta.'],
+  tl:['May sakit ang anak ko.'],
+  fa:['فرزندم بیمار است.','farzandam bimar ast'],
+  ht:['Pitit mwen malad.'],
+  uk:['Моя дитина хвора.','moia dytyna khvora'],
+}},
+
+{id:'cannot_walk',c:'medical',t:{
+  en:['I cannot walk.'],
+  es:['No puedo caminar.'],
+  zh:['我不能走路。','wǒ bùnéng zǒulù'],
+  hi:['मैं चल नहीं सकता।','main chal nahin sakta'],
+  ar:['لا أستطيع المشي.','la astati\' al-mashi'],
+  fr:['Je ne peux pas marcher.'],
+  bn:['আমি হাঁটতে পারছি না।','ami hante parchi na'],
+  pt:['Não consigo andar.'],
+  ru:['Я не могу ходить.','ya ne mogu khodit\''],
+  ur:['میں چل نہیں سکتا۔','main chal nahin sakta'],
+  id:['Saya tidak bisa berjalan.'],
+  sw:['Siwezi kutembea.'],
+  de:['Ich kann nicht gehen.'],
+  ja:['歩けません。','arukemasen'],
+  vi:['Tôi không thể đi được.'],
+  tr:['Yürüyemiyorum.'],
+  tl:['Hindi ako makalakad.'],
+  fa:['نمی‌توانم راه بروم.','nemitavanam rah beravam'],
+  ht:['Mwen pa ka mache.'],
+  uk:['Я не можу ходити.','ya ne mozhu khodyty'],
+}},
+
+/* ---- SAFETY & SHELTER ---- */
+{id:'is_safe',c:'safety',t:{
+  en:['Is it safe here?'],
+  es:['¿Es seguro aquí?'],
+  zh:['这里安全吗？','zhèlǐ ānquán ma'],
+  hi:['क्या यहाँ सुरक्षित है?','kya yahan surakshit hai'],
+  ar:['هل المكان آمن هنا؟','hal al-makan amin huna'],
+  fr:['C\'est sûr ici ?'],
+  bn:['এখানে কি নিরাপদ?','ekhane ki nirapod'],
+  pt:['É seguro aqui?'],
+  ru:['Здесь безопасно?','zdes\' bezopasno'],
+  ur:['کیا یہاں محفوظ ہے؟','kya yahan mahfooz hai'],
+  id:['Apakah di sini aman?'],
+  sw:['Je, hapa ni salama?'],
+  de:['Ist es hier sicher?'],
+  ja:['ここは安全ですか？','koko wa anzen desu ka'],
+  vi:['Ở đây có an toàn không?'],
+  tr:['Burası güvenli mi?'],
+  tl:['Ligtas ba rito?'],
+  fa:['اینجا امن است؟','inja amn ast'],
+  ht:['Èske li an sekirite la a?'],
+  uk:['Тут безпечно?','tut bezpechno'],
+}},
+
+{id:'where_shelter',c:'safety',t:{
+  en:['Where is the shelter?'],
+  es:['¿Dónde está el refugio?'],
+  zh:['避难所在哪里？','bìnànsuǒ zài nǎlǐ'],
+  hi:['आश्रय कहाँ है?','aashray kahan hai'],
+  ar:['أين المأوى؟','ayna al-ma\'wa'],
+  fr:['Où est l\'abri ?'],
+  bn:['আশ্রয়স্থল কোথায়?','ashroyosthol kothay'],
+  pt:['Onde é o abrigo?'],
+  ru:['Где убежище?','gde ubezhishche'],
+  ur:['پناہ گاہ کہاں ہے؟','panah gah kahan hai'],
+  id:['Di mana tempat berlindung?'],
+  sw:['Makazi yako wapi?'],
+  de:['Wo ist die Unterkunft?'],
+  ja:['避難所はどこですか？','hinanjo wa doko desu ka'],
+  vi:['Nơi trú ẩn ở đâu?'],
+  tr:['Sığınak nerede?'],
+  tl:['Nasaan ang silungan?'],
+  fa:['پناهگاه کجاست؟','panahgah kojast'],
+  ht:['Kote abri a ye?'],
+  uk:['Де укриття?','de ukryttia'],
+}},
+
+{id:'water_safe',c:'safety',t:{
+  en:['Is this water safe to drink?'],
+  es:['¿Es segura esta agua para beber?'],
+  zh:['这水能喝吗？','zhè shuǐ néng hē ma'],
+  hi:['क्या यह पानी पीने के लिए सुरक्षित है?','kya yeh paani peene ke liye surakshit hai'],
+  ar:['هل هذه المياه آمنة للشرب؟','hal hadhihi al-miyah amina li-ash-shurb'],
+  fr:['Cette eau est-elle potable ?'],
+  bn:['এই পানি কি পান করার জন্য নিরাপদ?','ei pani ki pan korar jonyo nirapod'],
+  pt:['Esta água é segura para beber?'],
+  ru:['Эту воду можно пить?','etu vodu mozhno pit\''],
+  ur:['کیا یہ پانی پینے کے لیے محفوظ ہے؟','kya yeh pani peene ke liye mahfooz hai'],
+  id:['Apakah air ini aman diminum?'],
+  sw:['Je, maji haya ni salama kunywa?'],
+  de:['Ist dieses Wasser trinkbar?'],
+  ja:['この水は飲んでも安全ですか？','kono mizu wa nondemo anzen desu ka'],
+  vi:['Nước này có uống được không?'],
+  tr:['Bu su içilebilir mi?'],
+  tl:['Ligtas ba inumin ang tubig na ito?'],
+  fa:['آیا این آب برای نوشیدن سالم است؟','aya in ab baraye nooshidan salem ast'],
+  ht:['Èske dlo sa a bon pou bwè?'],
+  uk:['Цю воду можна пити?','tsiu vodu mozhna pyty'],
+}},
+
+{id:'need_water',c:'safety',t:{
+  en:['I need water.'],
+  es:['Necesito agua.'],
+  zh:['我需要水。','wǒ xūyào shuǐ'],
+  hi:['मुझे पानी चाहिए।','mujhe paani chahiye'],
+  ar:['أحتاج إلى ماء.','ahtaj ila ma\''],
+  fr:['J\'ai besoin d\'eau.'],
+  bn:['আমার পানি দরকার।','amar pani dorkar'],
+  pt:['Preciso de água.'],
+  ru:['Мне нужна вода.','mne nuzhna voda'],
+  ur:['مجھے پانی چاہیے۔','mujhe pani chahiye'],
+  id:['Saya butuh air.'],
+  sw:['Nahitaji maji.'],
+  de:['Ich brauche Wasser.'],
+  ja:['水が必要です。','mizu ga hitsuyō desu'],
+  vi:['Tôi cần nước.'],
+  tr:['Suya ihtiyacım var.'],
+  tl:['Kailangan ko ng tubig.'],
+  fa:['به آب نیاز دارم.','be ab niaz daram'],
+  ht:['Mwen bezwen dlo.'],
+  uk:['Мені потрібна вода.','meni potribna voda'],
+}},
+
+{id:'need_food',c:'safety',t:{
+  en:['I need food.'],
+  es:['Necesito comida.'],
+  zh:['我需要食物。','wǒ xūyào shíwù'],
+  hi:['मुझे खाना चाहिए।','mujhe khana chahiye'],
+  ar:['أحتاج إلى طعام.','ahtaj ila ta\'am'],
+  fr:['J\'ai besoin de nourriture.'],
+  bn:['আমার খাবার দরকার।','amar khabar dorkar'],
+  pt:['Preciso de comida.'],
+  ru:['Мне нужна еда.','mne nuzhna yeda'],
+  ur:['مجھے کھانا چاہیے۔','mujhe khana chahiye'],
+  id:['Saya butuh makanan.'],
+  sw:['Nahitaji chakula.'],
+  de:['Ich brauche Essen.'],
+  ja:['食べ物が必要です。','tabemono ga hitsuyō desu'],
+  vi:['Tôi cần thức ăn.'],
+  tr:['Yiyeceğe ihtiyacım var.'],
+  tl:['Kailangan ko ng pagkain.'],
+  fa:['به غذا نیاز دارم.','be ghaza niaz daram'],
+  ht:['Mwen bezwen manje.'],
+  uk:['Мені потрібна їжа.','meni potribna yizha'],
+}},
+
+{id:'need_sleep',c:'safety',t:{
+  en:['I need a place to sleep.'],
+  es:['Necesito un lugar para dormir.'],
+  zh:['我需要一个睡觉的地方。','wǒ xūyào yí ge shuìjiào de dìfāng'],
+  hi:['मुझे सोने की जगह चाहिए।','mujhe sone ki jagah chahiye'],
+  ar:['أحتاج إلى مكان للنوم.','ahtaj ila makan li-an-nawm'],
+  fr:['J\'ai besoin d\'un endroit pour dormir.'],
+  bn:['আমার ঘুমানোর জায়গা দরকার।','amar ghumanor jayga dorkar'],
+  pt:['Preciso de um lugar para dormir.'],
+  ru:['Мне нужно место для сна.','mne nuzhno mesto dlya sna'],
+  ur:['مجھے سونے کی جگہ چاہیے۔','mujhe sone ki jagah chahiye'],
+  id:['Saya butuh tempat tidur.'],
+  sw:['Nahitaji mahali pa kulala.'],
+  de:['Ich brauche einen Schlafplatz.'],
+  ja:['寝る場所が必要です。','neru basho ga hitsuyō desu'],
+  vi:['Tôi cần một chỗ để ngủ.'],
+  tr:['Uyumak için bir yere ihtiyacım var.'],
+  tl:['Kailangan ko ng matutulugan.'],
+  fa:['به جایی برای خوابیدن نیاز دارم.','be jayi baraye khabidan niaz daram'],
+  ht:['Mwen bezwen yon kote pou dòmi.'],
+  uk:['Мені потрібне місце для сну.','meni potribne mistse dlia snu'],
+}},
+
+{id:'cold_blanket',c:'safety',t:{
+  en:['I am cold. I need a blanket.'],
+  es:['Tengo frío. Necesito una manta.'],
+  zh:['我冷，我需要一条毯子。','wǒ lěng, wǒ xūyào yì tiáo tǎnzi'],
+  hi:['मुझे ठंड लग रही है। मुझे कंबल चाहिए।','mujhe thand lag rahi hai. mujhe kambal chahiye'],
+  ar:['أشعر بالبرد. أحتاج إلى بطانية.','ash\'ur bi-al-bard. ahtaj ila battaniyyah'],
+  fr:['J\'ai froid. J\'ai besoin d\'une couverture.'],
+  bn:['আমার ঠাণ্ডা লাগছে। আমার একটি কম্বল দরকার।','amar thanda lagche. amar ekti kombol dorkar'],
+  pt:['Estou com frio. Preciso de um cobertor.'],
+  ru:['Мне холодно. Мне нужно одеяло.','mne kholodno. mne nuzhno odeyalo'],
+  ur:['مجھے سردی لگ رہی ہے۔ مجھے کمبل چاہیے۔','mujhe sardi lag rahi hai. mujhe kambal chahiye'],
+  id:['Saya kedinginan. Saya butuh selimut.'],
+  sw:['Nina baridi. Nahitaji blanketi.'],
+  de:['Mir ist kalt. Ich brauche eine Decke.'],
+  ja:['寒いです。毛布が必要です。','samui desu. mōfu ga hitsuyō desu'],
+  vi:['Tôi lạnh. Tôi cần một cái chăn.'],
+  tr:['Üşüyorum. Bir battaniyeye ihtiyacım var.'],
+  tl:['Nilalamig ako. Kailangan ko ng kumot.'],
+  fa:['سردم است. به یک پتو نیاز دارم.','sardam ast. be yek patu niaz daram'],
+  ht:['Mwen gen fredi. Mwen bezwen yon lenn.'],
+  uk:['Мені холодно. Мені потрібна ковдра.','meni kholodno. meni potribna kovdra'],
+}},
+
+{id:'stay_here',c:'safety',t:{
+  en:['Stay here. Do not move.'],
+  es:['Quédese aquí. No se mueva.'],
+  zh:['留在这里。不要动。','liú zài zhèlǐ. búyào dòng'],
+  hi:['यहीं रुकिए। हिलिए मत।','yahin rukiye. hiliye mat'],
+  ar:['ابق هنا. لا تتحرك.','ibqa huna. la tataharrak'],
+  fr:['Restez ici. Ne bougez pas.'],
+  bn:['এখানে থাকুন। নড়বেন না।','ekhane thakun. norben na'],
+  pt:['Fique aqui. Não se mexa.'],
+  ru:['Оставайтесь здесь. Не двигайтесь.','ostavaytes\' zdes\'. ne dvigaytes\''],
+  ur:['یہاں رہیں۔ حرکت نہ کریں۔','yahan rahen. harkat na karen'],
+  id:['Tetap di sini. Jangan bergerak.'],
+  sw:['Baki hapa. Usisogee.'],
+  de:['Bleiben Sie hier. Bewegen Sie sich nicht.'],
+  ja:['ここにいてください。動かないでください。','koko ni ite kudasai. ugokanai de kudasai'],
+  vi:['Hãy ở đây. Đừng di chuyển.'],
+  tr:['Burada kalın. Kıpırdamayın.'],
+  tl:['Dito po kayo. Huwag gumalaw.'],
+  fa:['اینجا بمانید. حرکت نکنید.','inja bemanid. harakat nakonid'],
+  ht:['Rete la. Pa bouje.'],
+  uk:['Залишайтеся тут. Не рухайтеся.','zalyshaitesia tut. ne rukhaitesia'],
+}},
+
+/* ---- FAMILY & PEOPLE ---- */
+{id:'my_name_is',c:'family',t:{
+  en:['My name is {name}.'],
+  es:['Me llamo {name}.'],
+  zh:['我叫{name}。','wǒ jiào {name}'],
+  hi:['मेरा नाम {name} है।','mera naam {name} hai'],
+  ar:['اسمي {name}.','ismi {name}'],
+  fr:['Je m\'appelle {name}.'],
+  bn:['আমার নাম {name}।','amar nam {name}'],
+  pt:['Meu nome é {name}.'],
+  ru:['Меня зовут {name}.','menya zovut {name}'],
+  ur:['میرا نام {name} ہے۔','mera naam {name} hai'],
+  id:['Nama saya {name}.'],
+  sw:['Jina langu ni {name}.'],
+  de:['Ich heiße {name}.'],
+  ja:['私の名前は{name}です。','watashi no namae wa {name} desu'],
+  vi:['Tôi tên là {name}.'],
+  tr:['Adım {name}.'],
+  tl:['Ang pangalan ko ay {name}.'],
+  fa:['اسم من {name} است.','esm-e man {name} ast'],
+  ht:['Mwen rele {name}.'],
+  uk:['Мене звати {name}.','mene zvaty {name}'],
+}},
+
+{id:'looking_family',c:'family',t:{
+  en:['I am looking for my family.'],
+  es:['Estoy buscando a mi familia.'],
+  zh:['我在找我的家人。','wǒ zài zhǎo wǒ de jiārén'],
+  hi:['मैं अपने परिवार को ढूँढ रहा हूँ।','main apne parivaar ko dhoondh raha hoon'],
+  ar:['أبحث عن عائلتي.','abhath \'an \'a\'ilati'],
+  fr:['Je cherche ma famille.'],
+  bn:['আমি আমার পরিবারকে খুঁজছি।','ami amar poribarke khunjchhi'],
+  pt:['Estou procurando a minha família.'],
+  ru:['Я ищу свою семью.','ya ishchu svoyu sem\'yu'],
+  ur:['میں اپنے خاندان کو تلاش کر رہا ہوں۔','main apne khandaan ko talaash kar raha hoon'],
+  id:['Saya mencari keluarga saya.'],
+  sw:['Ninatafuta familia yangu.'],
+  de:['Ich suche meine Familie.'],
+  ja:['家族を探しています。','kazoku o sagashiteimasu'],
+  vi:['Tôi đang tìm gia đình của tôi.'],
+  tr:['Ailemi arıyorum.'],
+  tl:['Hinahanap ko ang pamilya ko.'],
+  fa:['دنبال خانواده‌ام می‌گردم.','donbal-e khanevadeh-am migardam'],
+  ht:['M ap chèche fanmi mwen.'],
+  uk:['Я шукаю свою сім\'ю.','ya shukaiu svoiu simiu'],
+}},
+
+{id:'seen_person',c:'family',t:{
+  en:['Have you seen this person?'],
+  es:['¿Ha visto a esta persona?'],
+  zh:['你见过这个人吗？','nǐ jiàn guo zhè ge rén ma'],
+  hi:['क्या आपने इस व्यक्ति को देखा है?','kya aapne is vyakti ko dekha hai'],
+  ar:['هل رأيت هذا الشخص؟','hal ra\'ayta hadha ash-shakhs'],
+  fr:['Avez-vous vu cette personne ?'],
+  bn:['আপনি কি এই ব্যক্তিকে দেখেছেন?','apni ki ei bektike dekhechhen'],
+  pt:['Você viu esta pessoa?'],
+  ru:['Вы видели этого человека?','vy videli etogo cheloveka'],
+  ur:['کیا آپ نے اس شخص کو دیکھا ہے؟','kya aap ne is shakhs ko dekha hai'],
+  id:['Pernahkah Anda melihat orang ini?'],
+  sw:['Umemwona mtu huyu?'],
+  de:['Haben Sie diese Person gesehen?'],
+  ja:['この人を見ましたか？','kono hito o mimashita ka'],
+  vi:['Bạn có thấy người này không?'],
+  tr:['Bu kişiyi gördünüz mü?'],
+  tl:['Nakita mo na ba ang taong ito?'],
+  fa:['آیا این شخص را دیده‌اید؟','aya in shakhs ra dideh-id'],
+  ht:['Èske ou te wè moun sa a?'],
+  uk:['Ви бачили цю людину?','vy bachyly tsiu liudynu'],
+}},
+
+{id:'child_missing',c:'family',t:{
+  en:['My child is missing.'],
+  es:['Mi hijo está perdido.'],
+  zh:['我的孩子不见了。','wǒ de háizi bú jiàn le'],
+  hi:['मेरा बच्चा खो गया है।','mera bachcha kho gaya hai'],
+  ar:['طفلي مفقود.','tifli mafqud'],
+  fr:['Mon enfant est perdu.'],
+  bn:['আমার বাচ্চা হারিয়ে গেছে।','amar baccha hariye geche'],
+  pt:['Meu filho está desaparecido.'],
+  ru:['Мой ребёнок пропал.','moy rebyonok propal'],
+  ur:['میرا بچہ گم ہو گیا ہے۔','mera baccha gum ho gaya hai'],
+  id:['Anak saya hilang.'],
+  sw:['Mtoto wangu amepotea.'],
+  de:['Mein Kind wird vermisst.'],
+  ja:['子供がいなくなりました。','kodomo ga inaku narimashita'],
+  vi:['Con tôi bị mất tích.'],
+  tr:['Çocuğum kayıp.'],
+  tl:['Nawawala ang anak ko.'],
+  fa:['فرزندم گم شده است.','farzandam gom shodeh ast'],
+  ht:['Pitit mwen pèdi.'],
+  uk:['Моя дитина зникла.','moia dytyna znykla'],
+}},
+
+{id:'i_am_alone',c:'family',t:{
+  en:['I am alone.'],
+  es:['Estoy solo.'],
+  zh:['我一个人。','wǒ yí ge rén'],
+  hi:['मैं अकेला हूँ।','main akela hoon'],
+  ar:['أنا وحدي.','ana wahdi'],
+  fr:['Je suis seul.'],
+  bn:['আমি একা।','ami eka'],
+  pt:['Estou sozinho.'],
+  ru:['Я один.','ya odin'],
+  ur:['میں اکیلا ہوں۔','main akela hoon'],
+  id:['Saya sendiri.'],
+  sw:['Niko peke yangu.'],
+  de:['Ich bin allein.'],
+  ja:['一人です。','hitori desu'],
+  vi:['Tôi ở một mình.'],
+  tr:['Yalnızım.'],
+  tl:['Mag-isa ako.'],
+  fa:['تنها هستم.','tanha hastam'],
+  ht:['Mwen poukont mwen.'],
+  uk:['Я сам.','ya sam'],
+}},
+
+{id:'i_am_from',c:'family',t:{
+  en:['I am from {from}.'],
+  es:['Soy de {from}.'],
+  zh:['我来自{from}。','wǒ láizì {from}'],
+  hi:['मैं {from} से हूँ।','main {from} se hoon'],
+  ar:['أنا من {from}.','ana min {from}'],
+  fr:['Je viens de {from}.'],
+  bn:['আমি {from} থেকে এসেছি।','ami {from} theke esechhi'],
+  pt:['Sou de {from}.'],
+  ru:['Я из {from}.','ya iz {from}'],
+  ur:['میں {from} سے ہوں۔','main {from} se hoon'],
+  id:['Saya dari {from}.'],
+  sw:['Natoka {from}.'],
+  de:['Ich komme aus {from}.'],
+  ja:['{from}から来ました。','{from} kara kimashita'],
+  vi:['Tôi đến từ {from}.'],
+  tr:['{from}\'dan geliyorum.'],
+  tl:['Taga-{from} ako.'],
+  fa:['من اهل {from} هستم.','man ahl-e {from} hastam'],
+  ht:['Mwen soti nan {from}.'],
+  uk:['Я з {from}.','ya z {from}'],
+}},
+
+/* ---- BASIC COMMUNICATION ---- */
+{id:'dont_speak',c:'basic',t:{
+  en:['I do not speak your language.'],
+  es:['No hablo su idioma.'],
+  zh:['我不会说你的语言。','wǒ bú huì shuō nǐ de yǔyán'],
+  hi:['मैं आपकी भाषा नहीं बोलता।','main aapki bhasha nahin bolta'],
+  ar:['لا أتحدث لغتك.','la atahaddath lughataka'],
+  fr:['Je ne parle pas votre langue.'],
+  bn:['আমি আপনার ভাষা বলি না।','ami apnar bhasha boli na'],
+  pt:['Eu não falo a sua língua.'],
+  ru:['Я не говорю на вашем языке.','ya ne govoryu na vashem yazyke'],
+  ur:['میں آپ کی زبان نہیں بولتا۔','main aap ki zabaan nahin bolta'],
+  id:['Saya tidak bisa bahasa Anda.'],
+  sw:['Sisemi lugha yako.'],
+  de:['Ich spreche Ihre Sprache nicht.'],
+  ja:['あなたの言葉が話せません。','anata no kotoba ga hanasemasen'],
+  vi:['Tôi không nói được tiếng của bạn.'],
+  tr:['Sizin dilinizi konuşmuyorum.'],
+  tl:['Hindi ko po alam ang wika ninyo.'],
+  fa:['من به زبان شما صحبت نمی‌کنم.','man be zaban-e shoma sohbat nemikonam'],
+  ht:['Mwen pa pale lang ou.'],
+  uk:['Я не розмовляю вашою мовою.','ya ne rozmovliaiu vashoiu movoiu'],
+}},
+
+{id:'speak_slowly',c:'basic',t:{
+  en:['Please speak slowly.'],
+  es:['Por favor, hable despacio.'],
+  zh:['请慢慢说。','qǐng màn màn shuō'],
+  hi:['कृपया धीरे बोलिए।','kripya dheere boliye'],
+  ar:['من فضلك تحدث ببطء.','min fadlik tahaddath bi-but\''],
+  fr:['Parlez lentement, s\'il vous plaît.'],
+  bn:['দয়া করে ধীরে কথা বলুন।','doya kore dhire kotha bolun'],
+  pt:['Por favor, fale devagar.'],
+  ru:['Говорите медленно, пожалуйста.','govorite medlenno, pozhaluysta'],
+  ur:['براہ کرم آہستہ بولیں۔','barah-e-karam aahista bolen'],
+  id:['Tolong bicara pelan.'],
+  sw:['Tafadhali sema polepole.'],
+  de:['Bitte sprechen Sie langsam.'],
+  ja:['ゆっくり話してください。','yukkuri hanashite kudasai'],
+  vi:['Xin nói chậm thôi.'],
+  tr:['Lütfen yavaş konuşun.'],
+  tl:['Pakibagalan po ninyo.'],
+  fa:['لطفاً آهسته صحبت کنید.','lotfan aheste sohbat konid'],
+  ht:['Tanpri pale dousman.'],
+  uk:['Будь ласка, говоріть повільно.','budʹ laska, hovoritʹ povilno'],
+}},
+
+{id:'dont_understand',c:'basic',t:{
+  en:['I do not understand.'],
+  es:['No entiendo.'],
+  zh:['我不明白。','wǒ bù míngbái'],
+  hi:['मुझे समझ नहीं आया।','mujhe samajh nahin aaya'],
+  ar:['لا أفهم.','la afham'],
+  fr:['Je ne comprends pas.'],
+  bn:['আমি বুঝতে পারছি না।','ami bujhte parchi na'],
+  pt:['Não entendo.'],
+  ru:['Я не понимаю.','ya ne ponimayu'],
+  ur:['میں سمجھ نہیں سکا۔','main samajh nahin saka'],
+  id:['Saya tidak mengerti.'],
+  sw:['Sielewi.'],
+  de:['Ich verstehe nicht.'],
+  ja:['わかりません。','wakarimasen'],
+  vi:['Tôi không hiểu.'],
+  tr:['Anlamıyorum.'],
+  tl:['Hindi ko po maintindihan.'],
+  fa:['نمی‌فهمم.','nemifahmam'],
+  ht:['Mwen pa konprann.'],
+  uk:['Я не розумію.','ya ne rozumiiu'],
+}},
+
+{id:'do_understand',c:'basic',t:{
+  en:['Do you understand me?'],
+  es:['¿Me entiende?'],
+  zh:['你明白我说的吗？','nǐ míngbái wǒ shuō de ma'],
+  hi:['क्या आप मुझे समझते हैं?','kya aap mujhe samajhte hain'],
+  ar:['هل تفهمني؟','hal tafhamuni'],
+  fr:['Me comprenez-vous ?'],
+  bn:['আপনি কি আমাকে বুঝতে পারছেন?','apni ki amake bujhte parchen'],
+  pt:['Você me entende?'],
+  ru:['Вы меня понимаете?','vy menya ponimaete'],
+  ur:['کیا آپ مجھے سمجھ رہے ہیں؟','kya aap mujhe samajh rahe hain'],
+  id:['Apakah Anda mengerti saya?'],
+  sw:['Je, unanielewa?'],
+  de:['Verstehen Sie mich?'],
+  ja:['私の言うことがわかりますか？','watashi no iu koto ga wakarimasu ka'],
+  vi:['Bạn có hiểu tôi không?'],
+  tr:['Beni anlıyor musunuz?'],
+  tl:['Naiintindihan po ba ninyo ako?'],
+  fa:['آیا من را می‌فهمید؟','aya man ra mifahmid'],
+  ht:['Èske ou konprann mwen?'],
+  uk:['Ви мене розумієте?','vy mene rozumiiete'],
+}},
+
+{id:'yes',c:'basic',t:{
+  en:['Yes.'],
+  es:['Sí.'],
+  zh:['是的。','shì de'],
+  hi:['हाँ।','haan'],
+  ar:['نعم.','na\'am'],
+  fr:['Oui.'],
+  bn:['হ্যাঁ।','hyan'],
+  pt:['Sim.'],
+  ru:['Да.','da'],
+  ur:['جی ہاں۔','ji haan'],
+  id:['Ya.'],
+  sw:['Ndiyo.'],
+  de:['Ja.'],
+  ja:['はい。','hai'],
+  vi:['Vâng.'],
+  tr:['Evet.'],
+  tl:['Oo.'],
+  fa:['بله.','baleh'],
+  ht:['Wi.'],
+  uk:['Так.','tak'],
+}},
+
+{id:'no',c:'basic',t:{
+  en:['No.'],
+  es:['No.'],
+  zh:['不。','bù'],
+  hi:['नहीं।','nahin'],
+  ar:['لا.','la'],
+  fr:['Non.'],
+  bn:['না।','na'],
+  pt:['Não.'],
+  ru:['Нет.','net'],
+  ur:['نہیں۔','nahin'],
+  id:['Tidak.'],
+  sw:['Hapana.'],
+  de:['Nein.'],
+  ja:['いいえ。','iie'],
+  vi:['Không.'],
+  tr:['Hayır.'],
+  tl:['Hindi.'],
+  fa:['نه.','na'],
+  ht:['Non.'],
+  uk:['Ні.','ni'],
+}},
+
+{id:'please',c:'basic',t:{
+  en:['Please.'],
+  es:['Por favor.'],
+  zh:['请。','qǐng'],
+  hi:['कृपया।','kripya'],
+  ar:['من فضلك.','min fadlik'],
+  fr:['S\'il vous plaît.'],
+  bn:['দয়া করে।','doya kore'],
+  pt:['Por favor.'],
+  ru:['Пожалуйста.','pozhaluysta'],
+  ur:['براہ کرم۔','barah-e-karam'],
+  id:['Tolong.'],
+  sw:['Tafadhali.'],
+  de:['Bitte.'],
+  ja:['お願いします。','onegaishimasu'],
+  vi:['Xin vui lòng.'],
+  tr:['Lütfen.'],
+  tl:['Pakiusap.'],
+  fa:['لطفاً.','lotfan'],
+  ht:['Tanpri.'],
+  uk:['Будь ласка.','budʹ laska'],
+}},
+
+{id:'thank_you',c:'basic',t:{
+  en:['Thank you.'],
+  es:['Gracias.'],
+  zh:['谢谢。','xièxiè'],
+  hi:['धन्यवाद।','dhanyavaad'],
+  ar:['شكراً.','shukran'],
+  fr:['Merci.'],
+  bn:['ধন্যবাদ।','dhonnobad'],
+  pt:['Obrigado.'],
+  ru:['Спасибо.','spasibo'],
+  ur:['شکریہ۔','shukriya'],
+  id:['Terima kasih.'],
+  sw:['Asante.'],
+  de:['Danke.'],
+  ja:['ありがとうございます。','arigatō gozaimasu'],
+  vi:['Cảm ơn.'],
+  tr:['Teşekkür ederim.'],
+  tl:['Salamat.'],
+  fa:['متشکرم.','moteshakkeram'],
+  ht:['Mèsi.'],
+  uk:['Дякую.','diakuiu'],
+}},
+
+{id:'sorry',c:'basic',t:{
+  en:['Sorry.'],
+  es:['Lo siento.'],
+  zh:['对不起。','duìbuqǐ'],
+  hi:['माफ़ कीजिए।','maaf kijiye'],
+  ar:['آسف.','aasif'],
+  fr:['Désolé.'],
+  bn:['দুঃখিত।','dukkhito'],
+  pt:['Desculpe.'],
+  ru:['Извините.','izvinite'],
+  ur:['معذرت۔','maazrat'],
+  id:['Maaf.'],
+  sw:['Samahani.'],
+  de:['Entschuldigung.'],
+  ja:['すみません。','sumimasen'],
+  vi:['Xin lỗi.'],
+  tr:['Özür dilerim.'],
+  tl:['Paumanhin.'],
+  fa:['ببخشید.','bebakhshid'],
+  ht:['Padon.'],
+  uk:['Вибачте.','vybachte'],
+}},
+
+{id:'wait',c:'basic',t:{
+  en:['Please wait.'],
+  es:['Por favor, espere.'],
+  zh:['请等一下。','qǐng děng yí xià'],
+  hi:['कृपया रुकिए।','kripya rukiye'],
+  ar:['انتظر من فضلك.','intazir min fadlik'],
+  fr:['Attendez, s\'il vous plaît.'],
+  bn:['দয়া করে অপেক্ষা করুন।','doya kore opeksha korun'],
+  pt:['Por favor, espere.'],
+  ru:['Подождите, пожалуйста.','podozhdite, pozhaluysta'],
+  ur:['براہ کرم انتظار کریں۔','barah-e-karam intezaar karen'],
+  id:['Mohon tunggu.'],
+  sw:['Tafadhali subiri.'],
+  de:['Bitte warten Sie.'],
+  ja:['お待ちください。','omachi kudasai'],
+  vi:['Xin chờ một chút.'],
+  tr:['Lütfen bekleyin.'],
+  tl:['Pakihintay po.'],
+  fa:['لطفاً منتظر بمانید.','lotfan montazer bemanid'],
+  ht:['Tanpri tann.'],
+  uk:['Будь ласка, зачекайте.','budʹ laska, zachekaite'],
+}},
+
+/* ---- DIRECTIONS & MOVEMENT ---- */
+{id:'where_is',c:'directions',t:{
+  en:['Where is the bathroom?'],
+  es:['¿Dónde está el baño?'],
+  zh:['洗手间在哪里？','xǐshǒujiān zài nǎlǐ'],
+  hi:['शौचालय कहाँ है?','shauchalay kahan hai'],
+  ar:['أين الحمام؟','ayna al-hammam'],
+  fr:['Où sont les toilettes ?'],
+  bn:['বাথরুম কোথায়?','bathroom kothay'],
+  pt:['Onde fica o banheiro?'],
+  ru:['Где туалет?','gde tualet'],
+  ur:['باتھ روم کہاں ہے؟','bathroom kahan hai'],
+  id:['Di mana kamar mandi?'],
+  sw:['Choo kiko wapi?'],
+  de:['Wo ist die Toilette?'],
+  ja:['トイレはどこですか？','toire wa doko desu ka'],
+  vi:['Nhà vệ sinh ở đâu?'],
+  tr:['Tuvalet nerede?'],
+  tl:['Nasaan ang banyo?'],
+  fa:['دستشویی کجاست؟','dastshuyi kojast'],
+  ht:['Kote twalèt la ye?'],
+  uk:['Де туалет?','de tualet'],
+}},
+
+{id:'come_with_me',c:'directions',t:{
+  en:['Come with me.'],
+  es:['Venga conmigo.'],
+  zh:['跟我来。','gēn wǒ lái'],
+  hi:['मेरे साथ चलिए।','mere saath chaliye'],
+  ar:['تعال معي.','ta\'al ma\'i'],
+  fr:['Venez avec moi.'],
+  bn:['আমার সাথে আসুন।','amar sathe aasun'],
+  pt:['Venha comigo.'],
+  ru:['Пойдёмте со мной.','poydyomte so mnoy'],
+  ur:['میرے ساتھ آئیے۔','mere saath aaiye'],
+  id:['Ikut saya.'],
+  sw:['Njoo nami.'],
+  de:['Kommen Sie mit mir.'],
+  ja:['一緒に来てください。','issho ni kite kudasai'],
+  vi:['Đi với tôi.'],
+  tr:['Benimle gelin.'],
+  tl:['Sumama po kayo sa akin.'],
+  fa:['با من بیایید.','ba man biayid'],
+  ht:['Vini avè m.'],
+  uk:['Ходімо зі мною.','khodimo zi mnoiu'],
+}},
+
+{id:'follow_me',c:'directions',t:{
+  en:['Follow me.'],
+  es:['Sígame.'],
+  zh:['请跟着我。','qǐng gēnzhe wǒ'],
+  hi:['मेरे पीछे आइए।','mere peeche aaiye'],
+  ar:['اتبعني.','itba\'ni'],
+  fr:['Suivez-moi.'],
+  bn:['আমাকে অনুসরণ করুন।','amake onushoron korun'],
+  pt:['Siga-me.'],
+  ru:['Следуйте за мной.','sleduyte za mnoy'],
+  ur:['میرے پیچھے آئیے۔','mere peechhe aaiye'],
+  id:['Ikuti saya.'],
+  sw:['Nifuate.'],
+  de:['Folgen Sie mir.'],
+  ja:['ついてきてください。','tsuite kite kudasai'],
+  vi:['Theo tôi.'],
+  tr:['Beni takip edin.'],
+  tl:['Sundan po ninyo ako.'],
+  fa:['دنبالم بیایید.','donbalam biayid'],
+  ht:['Swiv mwen.'],
+  uk:['Йдіть за мною.','yditʹ za mnoiu'],
+}},
+
+{id:'this_way',c:'directions',t:{
+  en:['This way.'],
+  es:['Por aquí.'],
+  zh:['这边走。','zhè biān zǒu'],
+  hi:['इस तरफ।','is taraf'],
+  ar:['من هنا.','min huna'],
+  fr:['Par ici.'],
+  bn:['এই দিকে।','ei dike'],
+  pt:['Por aqui.'],
+  ru:['Сюда.','syuda'],
+  ur:['اس طرف۔','is taraf'],
+  id:['Lewat sini.'],
+  sw:['Njia hii.'],
+  de:['Hier entlang.'],
+  ja:['こちらです。','kochira desu'],
+  vi:['Lối này.'],
+  tr:['Bu taraftan.'],
+  tl:['Dito po.'],
+  fa:['از این طرف.','az in taraf'],
+  ht:['Pa isit la.'],
+  uk:['Сюди.','siudy'],
+}},
+
+{id:'stop',c:'directions',t:{
+  en:['Stop.'],
+  es:['Pare.'],
+  zh:['停。','tíng'],
+  hi:['रुकिए।','rukiye'],
+  ar:['توقف.','tawaqqaf'],
+  fr:['Arrêtez.'],
+  bn:['থামুন।','thamun'],
+  pt:['Pare.'],
+  ru:['Стоп.','stop'],
+  ur:['رکیں۔','ruken'],
+  id:['Berhenti.'],
+  sw:['Simama.'],
+  de:['Halt.'],
+  ja:['止まってください。','tomatte kudasai'],
+  vi:['Dừng lại.'],
+  tr:['Durun.'],
+  tl:['Tumigil po kayo.'],
+  fa:['بایستید.','bayistid'],
+  ht:['Kanpe.'],
+  uk:['Зупиніться.','zupynitʹsia'],
+}},
+
+{id:'go_back',c:'directions',t:{
+  en:['Go back.'],
+  es:['Regrese.'],
+  zh:['请回去。','qǐng huíqù'],
+  hi:['वापस जाइए।','wapas jaiye'],
+  ar:['ارجع.','irja\''],
+  fr:['Retournez.'],
+  bn:['ফিরে যান।','phire jan'],
+  pt:['Volte.'],
+  ru:['Вернитесь.','vernites\''],
+  ur:['واپس جائیں۔','waapas jayen'],
+  id:['Kembali.'],
+  sw:['Rudi.'],
+  de:['Gehen Sie zurück.'],
+  ja:['戻ってください。','modotte kudasai'],
+  vi:['Quay lại.'],
+  tr:['Geri dönün.'],
+  tl:['Bumalik po kayo.'],
+  fa:['برگردید.','bargardid'],
+  ht:['Tounen.'],
+  uk:['Поверніться.','povernitʹsia'],
+}},
+
+];
+/* end PHRASES */
+
+const PHRASES = P;
+
+/* UI chrome strings */
+const UI = {
+  pickYour: {en:'Select your language',es:'Seleccione su idioma',zh:'选择您的语言',hi:'अपनी भाषा चुनें',ar:'اختر لغتك',fr:'Sélectionnez votre langue',bn:'আপনার ভাষা নির্বাচন করুন',pt:'Selecione o seu idioma',ru:'Выберите ваш язык',ur:'اپنی زبان منتخب کریں',id:'Pilih bahasa Anda',sw:'Chagua lugha yako',de:'Wählen Sie Ihre Sprache',ja:'あなたの言語を選択',vi:'Chọn ngôn ngữ của bạn',tr:'Dilinizi seçin',tl:'Piliin ang iyong wika',fa:'زبان خود را انتخاب کنید',ht:'Chwazi lang ou',uk:'Виберіть свою мову'},
+  pickTheir:{en:'Their language',es:'Su idioma',zh:'对方的语言',hi:'उनकी भाषा',ar:'لغتهم',fr:'Leur langue',bn:'তাদের ভাষা',pt:'O idioma deles',ru:'Их язык',ur:'ان کی زبان',id:'Bahasa mereka',sw:'Lugha yao',de:'Ihre Sprache',ja:'相手の言語',vi:'Ngôn ngữ của họ',tr:'Onların dili',tl:'Ang wika nila',fa:'زبان آنها',ht:'Lang yo',uk:'Їх мова'},
+  yourLang: {en:'Your language',es:'Tu idioma',zh:'您的语言',hi:'आपकी भाषा',ar:'لغتك',fr:'Votre langue',bn:'আপনার ভাষা',pt:'O seu idioma',ru:'Ваш язык',ur:'آپ کی زبان',id:'Bahasa Anda',sw:'Lugha yako',de:'Ihre Sprache',ja:'あなたの言語',vi:'Ngôn ngữ của bạn',tr:'Sizin diliniz',tl:'Ang wika mo',fa:'زبان شما',ht:'Lang ou',uk:'Ваша мова'},
+  emerg:    {en:'Emergency',es:'Emergencia',zh:'紧急',hi:'आपातकाल',ar:'طوارئ',fr:'Urgence',bn:'জরুরি',pt:'Emergência',ru:'Экстренно',ur:'ہنگامی',id:'Darurat',sw:'Dharura',de:'Notfall',ja:'緊急',vi:'Khẩn cấp',tr:'Acil',tl:'Emerhensiya',fa:'اورژانس',ht:'Ijans',uk:'Екстрено'},
+  search:   {en:'Search phrases…',es:'Buscar frases…',zh:'搜索短语…',hi:'वाक्यांश खोजें…',ar:'ابحث عن عبارات…',fr:'Rechercher…',bn:'বাক্যাংশ খুঁজুন…',pt:'Buscar frases…',ru:'Поиск фраз…',ur:'جملے تلاش کریں…',id:'Cari frasa…',sw:'Tafuta misemo…',de:'Sätze suchen…',ja:'フレーズを検索…',vi:'Tìm cụm từ…',tr:'Cümleleri ara…',tl:'Maghanap ng parirala…',fa:'جستجوی عبارت…',ht:'Chèche fraz…',uk:'Пошук фраз…'},
+  settings: {en:'Settings',es:'Ajustes',zh:'设置',hi:'सेटिंग्स',ar:'الإعدادات',fr:'Paramètres',bn:'সেটিংস',pt:'Ajustes',ru:'Настройки',ur:'ترتیبات',id:'Pengaturan',sw:'Mipangilio',de:'Einstellungen',ja:'設定',vi:'Cài đặt',tr:'Ayarlar',tl:'Mga setting',fa:'تنظیمات',ht:'Paramèt',uk:'Налаштування'},
+  yourName: {en:'Your name',es:'Tu nombre',zh:'您的名字',hi:'आपका नाम',ar:'اسمك',fr:'Votre nom',bn:'আপনার নাম',pt:'Seu nome',ru:'Ваше имя',ur:'آپ کا نام',id:'Nama Anda',sw:'Jina lako',de:'Ihr Name',ja:'あなたの名前',vi:'Tên của bạn',tr:'Adınız',tl:'Pangalan mo',fa:'نام شما',ht:'Non ou',uk:'Ваше ім\'я'},
+  yourFrom: {en:'Where you are from',es:'De dónde es',zh:'您来自哪里',hi:'आप कहाँ से हैं',ar:'من أين أنت',fr:'D\'où vous venez',bn:'আপনি কোথা থেকে',pt:'De onde você é',ru:'Откуда вы',ur:'آپ کہاں سے ہیں',id:'Anda berasal dari',sw:'Unatoka wapi',de:'Woher Sie kommen',ja:'出身地',vi:'Bạn đến từ đâu',tr:'Nereli olduğunuz',tl:'Taga-saan ka',fa:'اهل کجا هستید',ht:'Kote ou soti',uk:'Звідки ви'},
+  about:    {en:'About Speak',es:'Acerca de Speak',zh:'关于 Speak',hi:'Speak के बारे में',ar:'حول Speak',fr:'À propos de Speak',bn:'Speak সম্পর্কে',pt:'Sobre o Speak',ru:'О Speak',ur:'Speak کے بارے میں',id:'Tentang Speak',sw:'Kuhusu Speak',de:'Über Speak',ja:'Speakについて',vi:'Giới thiệu Speak',tr:'Speak hakkında',tl:'Tungkol sa Speak',fa:'درباره Speak',ht:'Konsènan Speak',uk:'Про Speak'},
+  reset:    {en:'Reset all data',es:'Restablecer todo',zh:'重置所有数据',hi:'सारा डेटा रीसेट करें',ar:'إعادة تعيين كل البيانات',fr:'Réinitialiser',bn:'সমস্ত ডেটা রিসেট',pt:'Redefinir dados',ru:'Сбросить данные',ur:'تمام ڈیٹا ری سیٹ کریں',id:'Reset semua data',sw:'Futa data zote',de:'Alle Daten zurücksetzen',ja:'すべてのデータをリセット',vi:'Xoá tất cả dữ liệu',tr:'Tüm verileri sıfırla',tl:'I-reset lahat',fa:'بازنشانی همه داده‌ها',ht:'Reyajiste tout done',uk:'Скинути дані'},
+  tapSpeak: {en:'Tap to speak aloud',es:'Tocar para escuchar',zh:'轻触朗读',hi:'बोलने के लिए टैप करें',ar:'انقر للنطق',fr:'Appuyez pour parler',bn:'শুনতে ট্যাপ করুন',pt:'Toque para falar',ru:'Нажмите, чтобы произнести',ur:'بولنے کے لیے ٹیپ',id:'Ketuk untuk suara',sw:'Gusa kusikia',de:'Zum Sprechen tippen',ja:'タップして読み上げ',vi:'Nhấn để đọc',tr:'Sesli okumak için dokun',tl:'Tap para basahin',fa:'برای خواندن ضربه بزنید',ht:'Peze pou pale',uk:'Натисніть, щоб вимовити'},
+  pickTgt:  {en:'Pick the other person\'s language',es:'Elija el idioma de la otra persona',zh:'选择对方的语言',hi:'दूसरे व्यक्ति की भाषा चुनें',ar:'اختر لغة الشخص الآخر',fr:'Choisissez la langue de l\'autre personne',bn:'অন্য ব্যক্তির ভাষা বাছুন',pt:'Escolha o idioma da outra pessoa',ru:'Выберите язык собеседника',ur:'دوسرے شخص کی زبان منتخب کریں',id:'Pilih bahasa lawan bicara',sw:'Chagua lugha ya mtu mwingine',de:'Wählen Sie die Sprache der anderen Person',ja:'相手の言語を選ぶ',vi:'Chọn ngôn ngữ của người kia',tr:'Karşı tarafın dilini seçin',tl:'Piliin ang wika ng kausap',fa:'زبان شخص دیگر را انتخاب کنید',ht:'Chwazi lang lòt moun nan',uk:'Виберіть мову співрозмовника'},
+  favorite: {en:'Favorite',es:'Favorito',zh:'收藏',hi:'पसंदीदा',ar:'مفضل',fr:'Favori',bn:'প্রিয়',pt:'Favorito',ru:'Избранное',ur:'پسندیدہ',id:'Favorit',sw:'Kipendwa',de:'Favorit',ja:'お気に入り',vi:'Yêu thích',tr:'Favori',tl:'Paborito',fa:'مورد علاقه',ht:'Pi renmen',uk:'Обране'},
+  favorites:{en:'Favorites',es:'Favoritos',zh:'收藏夹',hi:'पसंदीदा',ar:'المفضلة',fr:'Favoris',bn:'প্রিয়',pt:'Favoritos',ru:'Избранное',ur:'پسندیدہ',id:'Favorit',sw:'Vipendwa',de:'Favoriten',ja:'お気に入り',vi:'Yêu thích',tr:'Favoriler',tl:'Mga paborito',fa:'موارد علاقه',ht:'Pi renmen',uk:'Обране'},
+  noMatch:  {en:'No phrases match.',es:'No hay frases coincidentes.',zh:'没有匹配的短语。',hi:'कोई वाक्यांश नहीं मिला।',ar:'لا توجد عبارات مطابقة.',fr:'Aucune phrase ne correspond.',bn:'কোনও বাক্যাংশ মেলেনি।',pt:'Nenhuma frase encontrada.',ru:'Нет совпадений.',ur:'کوئی جملہ نہیں ملا۔',id:'Tidak ada frasa cocok.',sw:'Hakuna misemo inayolingana.',de:'Keine passenden Sätze.',ja:'一致するフレーズはありません。',vi:'Không tìm thấy cụm từ.',tr:'Eşleşen cümle yok.',tl:'Walang tumutugma.',fa:'هیچ عبارتی مطابقت ندارد.',ht:'Pa gen fraz ki matche.',uk:'Немає збігів.'},
+  noTarget: {en:'Pick the language to show',es:'Elija el idioma a mostrar',zh:'选择要显示的语言',hi:'दिखाने के लिए भाषा चुनें',ar:'اختر اللغة المراد عرضها',fr:'Choisissez la langue à afficher',bn:'যে ভাষায় দেখাবেন',pt:'Escolha o idioma para mostrar',ru:'Выберите язык',ur:'دکھانے کے لیے زبان منتخب کریں',id:'Pilih bahasa tujuan',sw:'Chagua lugha ya kuonyesha',de:'Zielsprache wählen',ja:'表示する言語を選択',vi:'Chọn ngôn ngữ hiển thị',tr:'Gösterilecek dili seçin',tl:'Piliin ang wika',fa:'زبان نمایش را انتخاب کنید',ht:'Chwazi lang pou montre',uk:'Виберіть мову показу'},
+};
+
+/* ---------- STATE ---------- */
+const LS_KEY = 'speak.v1';
+const defaultState = {
+  src: null,      // your language
+  tgt: null,      // their language
+  name: '',
+  from: '',
+  favs: [],       // phrase IDs
+  recent: [],     // last 8 phrase IDs
+  dismissedInstall: false,
+};
+function loadState(){
+  try {
+    const s = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+    return Object.assign({}, defaultState, s);
+  } catch(e) { return Object.assign({}, defaultState); }
+}
+function saveState(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+let state = loadState();
+
+/* detect browser language on first load */
+function detectLang(){
+  const nav = (navigator.language || 'en').toLowerCase();
+  const code = nav.split('-')[0];
+  if (LANG_BY[code]) return code;
+  return 'en';
+}
+
+/* ---------- HELPERS ---------- */
+function pick(obj, lang){ return (obj && (obj[lang] ?? obj.en)) || ''; }
+function phraseText(p, lang){
+  if (!p || !p.t[lang]) return '';
+  let txt = p.t[lang][0];
+  // substitute {name}, {from}
+  if (txt.includes('{name}')) txt = txt.replace('{name}', state.name || '___');
+  if (txt.includes('{from}')) txt = txt.replace('{from}', state.from || '___');
+  return txt;
+}
+function phraseRoman(p, lang){
+  if (!p || !p.t[lang]) return '';
+  let r = p.t[lang][1] || '';
+  if (!r) return '';
+  if (r.includes('{name}')) r = r.replace('{name}', state.name || '___');
+  if (r.includes('{from}')) r = r.replace('{from}', state.from || '___');
+  return r;
+}
+function el(tag, attrs, ...children){
+  const e = document.createElement(tag);
+  if (attrs){
+    for (const k in attrs){
+      if (k === 'className') e.className = attrs[k];
+      else if (k === 'onclick') e.onclick = attrs[k];
+      else if (k === 'html') e.innerHTML = attrs[k];
+      else if (k in e) e[k] = attrs[k];
+      else e.setAttribute(k, attrs[k]);
+    }
+  }
+  for (const c of children){
+    if (c == null || c === false) continue;
+    if (typeof c === 'string' || typeof c === 'number') e.appendChild(document.createTextNode(c));
+    else e.appendChild(c);
+  }
+  return e;
+}
+function clear(node){ while (node.firstChild) node.removeChild(node.firstChild); }
+
+/* ---------- TTS ---------- */
+let ttsAvailable = null;
+function ttsSpeak(text, langCode){
+  try {
+    if (!('speechSynthesis' in window)) return false;
+    const lang = LANG_BY[langCode];
+    if (!lang) return false;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang.tts;
+    u.rate = 0.85;
+    u.pitch = 1;
+    u.volume = 1;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+    return true;
+  } catch(e) { return false; }
+}
+function checkTTSAvailable(langCode){
+  if (!('speechSynthesis' in window)) return false;
+  try {
+    const voices = speechSynthesis.getVoices();
+    if (!voices || !voices.length) return true; // optimistic; voices may not be loaded yet
+    const lang = LANG_BY[langCode];
+    if (!lang) return false;
+    const prefix = lang.tts.split('-')[0];
+    return voices.some(v => (v.lang || '').toLowerCase().startsWith(prefix));
+  } catch(e) { return false; }
+}
+
+/* ---------- RENDER ---------- */
+const appRoot = document.getElementById('app');
+
+function render(){
+  if (!state.src){ renderPicker('src'); return; }
+  clear(appRoot);
+  const src = state.src;
+
+  // Header
+  const header = el('div', {className:'header'},
+    el('div', {className:'brand'}, 'Speak', el('span', {className:'dot'}, '.')),
+    el('button', {className:'iconbtn', onclick:()=>renderSettings(), 'aria-label':pick(UI.settings, src)}, '⚙'),
+  );
+  appRoot.appendChild(header);
+
+  // Language bar (your lang / their lang)
+  const langbar = el('div', {className:'langbar'});
+  const srcSlot = el('button', {className:'slot', onclick:()=>renderPicker('src')},
+    el('span', {className:'label'}, pick(UI.yourLang, src)),
+    el('span', {className:'value'}, LANG_BY[src].native),
+    el('span', {className:'arrow'}, '›'),
+  );
+  const tgtSlot = el('button', {className:'slot', onclick:()=>renderPicker('tgt')},
+    el('span', {className:'label'}, pick(UI.pickTheir, src)),
+    el('span', {className:'value' + (state.tgt?'':' empty')}, state.tgt ? LANG_BY[state.tgt].native : pick(UI.noTarget, src)),
+    el('span', {className:'arrow'}, '›'),
+  );
+  // Swap button between them
+  if (state.tgt){
+    const swap = el('button', {className:'swap', onclick:(e)=>{e.stopPropagation(); const a=state.src; state.src=state.tgt; state.tgt=a; saveState(); render();}, 'aria-label':'Swap languages'}, '⇄');
+    srcSlot.appendChild(swap);
+  }
+  langbar.appendChild(srcSlot);
+  langbar.appendChild(tgtSlot);
+  appRoot.appendChild(langbar);
+
+  // Emergency bar (red button + yes / no)
+  const ebar = el('div', {className:'ebar'},
+    el('button', {className:'emergency', onclick:()=>{document.getElementById('cat-emergency')?.scrollIntoView({behavior:'smooth', block:'start'});}},
+      '⚠ ', pick(UI.emerg, src)
+    ),
+    el('button', {className:'yes', onclick:()=>showBig('YES', 'yes'), 'aria-label':'Yes'}, '✓'),
+    el('button', {className:'no', onclick:()=>showBig('NO', 'no'), 'aria-label':'No'}, '✗'),
+  );
+  appRoot.appendChild(ebar);
+
+  // Search
+  const searchWrap = el('div', {className:'search'});
+  const searchInput = el('input', {type:'search', placeholder:pick(UI.search, src), id:'srch', autocomplete:'off', inputmode:'search'});
+  searchInput.addEventListener('input', ()=>{
+    filterList(searchInput.value.trim().toLowerCase());
+  });
+  searchWrap.appendChild(searchInput);
+  appRoot.appendChild(searchWrap);
+
+  // Favorites
+  if (state.favs && state.favs.length){
+    const fcat = el('div', {className:'cat', id:'cat-favs'});
+    fcat.appendChild(el('h2', null, '★ ' + pick(UI.favorites, src)));
+    const plist = el('div', {className:'plist'});
+    for (const id of state.favs){
+      const p = PHRASES.find(x=>x.id===id);
+      if (p) plist.appendChild(renderPhraseRow(p, src, true));
+    }
+    fcat.appendChild(plist);
+    appRoot.appendChild(fcat);
+  }
+
+  // Categories
+  for (const cat of CATS){
+    const catEl = el('div', {className:'cat' + (cat.key==='emergency'?' emer':''), id:'cat-'+cat.key});
+    catEl.appendChild(el('h2', null, pick(cat, src)));
+    const plist = el('div', {className:'plist'});
+    const cphrases = PHRASES.filter(p=>p.c===cat.key);
+    for (const p of cphrases){
+      plist.appendChild(renderPhraseRow(p, src, false));
+    }
+    catEl.appendChild(plist);
+    appRoot.appendChild(catEl);
+  }
+
+  // Footer
+  appRoot.appendChild(el('div', {className:'foot'},
+    'Speak · ', String(PHRASES.length), ' phrases · ', String(LANGUAGES.length), ' languages · offline · ',
+    el('a', {href:'https://creativecommons.org/publicdomain/zero/1.0/', target:'_blank', rel:'noopener'}, 'CC0 public domain')
+  ));
+
+  // Install hint
+  maybeShowInstallHint();
+}
+
+function renderPhraseRow(p, src, isFav){
+  const txt = phraseText(p, src);
+  const row = el('button', {
+    className: 'prow' + (isFav ? '' : (state.favs.includes(p.id)?' fav':'')),
+    onclick: () => openPhrase(p),
+    'data-phrase': p.id,
+    'data-text': txt.toLowerCase(),
+  });
+  row.appendChild(el('span', {className:'txt'}, txt));
+  return row;
+}
+
+function filterList(q){
+  const rows = appRoot.querySelectorAll('.prow');
+  let shown = 0;
+  rows.forEach(r=>{
+    const t = r.getAttribute('data-text') || '';
+    const ok = !q || t.includes(q);
+    r.style.display = ok ? '' : 'none';
+    if (ok) shown++;
+  });
+  // hide empty category headers
+  appRoot.querySelectorAll('.cat').forEach(c=>{
+    const vis = Array.from(c.querySelectorAll('.prow')).some(r=>r.style.display!=='none');
+    c.style.display = vis ? '' : 'none';
+  });
+}
+
+/* ---------- PICKER ---------- */
+function renderPicker(which){
+  const existing = document.querySelector('.picker');
+  if (existing) existing.remove();
+
+  const langForUI = state.src || detectLang();
+  const picker = el('div', {className:'picker'});
+  const label = which==='src' ? pick(UI.pickYour, langForUI) : pick(UI.pickTgt, langForUI);
+
+  picker.appendChild(el('div', {className:'phead'},
+    el('h1', null, label),
+    state.src ? el('button', {className:'close', onclick:()=>{picker.remove();}}, '✕') : null,
+  ));
+  if (!state.src){
+    picker.appendChild(el('div', {className:'pinfo'}, 'Your phone\'s browser language: ' + (navigator.language || 'en')));
+  }
+  const grid = el('div', {className:'plangs'});
+  for (const lang of LANGUAGES){
+    const active = (which==='src' ? state.src : state.tgt) === lang.code;
+    grid.appendChild(el('button', {
+      className: 'lbtn' + (active?' active':''),
+      onclick: ()=>{
+        if (which==='src'){
+          state.src = lang.code;
+          // if target not set, set to something other than src as a useful default
+          if (!state.tgt){ /* leave empty; user picks */ }
+        } else {
+          state.tgt = lang.code;
+        }
+        saveState();
+        picker.remove();
+        render();
+      }
+    },
+      el('span', {className:'native', dir: lang.rtl?'rtl':'ltr'}, lang.native),
+      el('span', {className:'eng'}, lang.name),
+    ));
+  }
+  picker.appendChild(grid);
+  document.body.appendChild(picker);
+}
+
+/* ---------- PHRASE DISPLAY ---------- */
+function openPhrase(p){
+  // track recent
+  state.recent = [p.id, ...state.recent.filter(x=>x!==p.id)].slice(0,8);
+  saveState();
+
+  // if no target language set, prompt to pick one first
+  if (!state.tgt){
+    renderPicker('tgt');
+    // After picking, user will tap the phrase again. Simple and explicit.
+    return;
+  }
+
+  const existing = document.querySelector('.showmodal');
+  if (existing) existing.remove();
+
+  const srcLang = state.src;
+  const tgtLang = state.tgt;
+  const tgtL = LANG_BY[tgtLang];
+  const cat = CAT_BY[p.c];
+  const tgtText = phraseText(p, tgtLang);
+  const tgtRoman = phraseRoman(p, tgtLang);
+  const srcText = phraseText(p, srcLang);
+
+  const favsAtOpen = state.favs.slice();
+  const modal = el('div', {className:'showmodal'});
+  const closeModal = ()=>{
+    modal.remove();
+    if (state.favs.join(',') !== favsAtOpen.join(',')) render();
+  };
+
+  const speakBtn = el('button', {
+    className:'speak',
+    onclick:()=>ttsSpeak(tgtText, tgtLang),
+    'aria-label':pick(UI.tapSpeak, srcLang)
+  }, '♪');
+
+  const head = el('div', {className:'mhead'},
+    el('button', {className:'back', onclick:closeModal, 'aria-label':'Close'}, '✕'),
+    el('button', {className:'tgtpick', onclick:()=>{modal.remove(); renderPicker('tgt');}},
+      el('small', null, pick(UI.pickTheir, srcLang)),
+      el('span', null, tgtL.native),
+    ),
+    speakBtn,
+  );
+  modal.appendChild(head);
+
+  const body = el('div', {className:'mbody'});
+  body.appendChild(el('div', {className:'catbadge'}, pick(cat, tgtLang)));
+  body.appendChild(el('div', {className:'src'}, srcText));
+  const tgtEl = el('div', {className:'tgt' + (tgtL.rtl?' rtl':'')}, tgtText);
+  tgtEl.dir = tgtL.rtl ? 'rtl' : 'ltr';
+  body.appendChild(tgtEl);
+  if (tgtRoman){
+    body.appendChild(el('div', {className:'roman'}, tgtRoman));
+  }
+  modal.appendChild(body);
+
+  const isFav = state.favs.includes(p.id);
+  const favBtn = el('button', {className:'fav' + (isFav?' on':''), onclick:()=>{
+    if (state.favs.includes(p.id)) state.favs = state.favs.filter(x=>x!==p.id);
+    else state.favs = [p.id, ...state.favs].slice(0,20);
+    saveState();
+    favBtn.className = 'fav' + (state.favs.includes(p.id)?' on':'');
+    favBtn.textContent = (state.favs.includes(p.id)?'★ ':'☆ ') + pick(UI.favorite, srcLang);
+  }}, (isFav?'★ ':'☆ ') + pick(UI.favorite, srcLang));
+
+  modal.appendChild(el('div', {className:'mfoot'}, favBtn));
+  document.body.appendChild(modal);
+
+  // Auto-attempt TTS? No — user should tap. But try to warm up voices list.
+  if ('speechSynthesis' in window) speechSynthesis.getVoices();
+}
+
+/* ---------- BIG DISPLAY (YES/NO) ---------- */
+function showBig(text, cls){
+  const existing = document.querySelector('.bigdisp');
+  if (existing) existing.remove();
+  const d = el('div', {className:'bigdisp ' + (cls||'')},
+    el('button', {className:'tapclose', onclick:()=>d.remove(), 'aria-label':'Close'}, '✕'),
+    el('div', {className:'txt'}, text),
+  );
+  d.onclick = (e)=>{ if (e.target===d) d.remove(); };
+  document.body.appendChild(d);
+}
+
+/* ---------- SETTINGS ---------- */
+function renderSettings(){
+  const existing = document.querySelector('.settings');
+  if (existing) existing.remove();
+  const src = state.src || 'en';
+  const s = el('div', {className:'settings'});
+  s.appendChild(el('div', {className:'shead'},
+    el('h1', null, pick(UI.settings, src)),
+    el('button', {className:'close', onclick:()=>s.remove()}, '✕'),
+  ));
+  // Name
+  s.appendChild(el('h3', null, pick(UI.yourName, src)));
+  const nameInput = el('input', {type:'text', value: state.name || '', placeholder:'—', maxlength:'60'});
+  nameInput.oninput = ()=>{ state.name = nameInput.value; saveState(); };
+  s.appendChild(nameInput);
+  // From
+  s.appendChild(el('h3', null, pick(UI.yourFrom, src)));
+  const fromInput = el('input', {type:'text', value: state.from || '', placeholder:'—', maxlength:'60'});
+  fromInput.oninput = ()=>{ state.from = fromInput.value; saveState(); };
+  s.appendChild(fromInput);
+  // Change language
+  s.appendChild(el('h3', null, pick(UI.yourLang, src)));
+  s.appendChild(el('button', {className:'btn', onclick:()=>{s.remove(); renderPicker('src');}}, LANG_BY[src].native + ' — ' + LANG_BY[src].name));
+  // About
+  s.appendChild(el('h3', null, pick(UI.about, src)));
+  s.appendChild(el('div', {className:'info'},
+    el('b', null, 'Speak '), '— an offline emergency phrasebook in 20 languages. Free, public domain (CC0), no servers, no tracking, no accounts. Built to be installable on any phone and to work forever without internet.',
+  ));
+  s.appendChild(el('div', {className:'info'},
+    'Tap any phrase to show it huge to the other person. If your phone has a text-to-speech voice for that language installed, the speaker button will read it aloud. Use the swap arrow (⇄) to quickly reverse who speaks first.',
+  ));
+  s.appendChild(el('div', {className:'info'},
+    'For life-critical medical communication, a human interpreter is always better than a phrasebook. This tool exists for the moments when one isn\'t available.',
+  ));
+  // Reset
+  s.appendChild(el('button', {className:'dangerbtn', onclick:()=>{
+    if (confirm('Reset all data? This clears your language, name, favorites, and recent phrases.')){
+      localStorage.removeItem(LS_KEY);
+      state = loadState();
+      s.remove();
+      render();
+    }
+  }}, pick(UI.reset, src)));
+
+  document.body.appendChild(s);
+}
+
+/* ---------- INSTALL HINT ---------- */
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', (e)=>{
+  e.preventDefault();
+  deferredInstall = e;
+  maybeShowInstallHint();
+});
+function maybeShowInstallHint(){
+  if (state.dismissedInstall) return;
+  const existing = document.querySelector('.installhint');
+  if (existing) return;
+  const isStandalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+  if (isStandalone) return;
+  if (!deferredInstall) return;
+  const src = state.src || 'en';
+  const hint = el('div', {className:'installhint show'},
+    el('div', {className:'msg'}, el('b', null, 'Install Speak.'), ' One tap to install as an app. Works offline forever.'),
+    el('button', {onclick: async ()=>{
+      hint.remove();
+      if (deferredInstall){
+        deferredInstall.prompt();
+        await deferredInstall.userChoice.catch(()=>{});
+        deferredInstall = null;
+      }
+    }}, 'Install'),
+    el('button', {className:'dismiss', onclick:()=>{
+      state.dismissedInstall = true;
+      saveState();
+      hint.remove();
+    }}, '✕'),
+  );
+  document.body.appendChild(hint);
+}
+
+/* ---------- INIT ---------- */
+// If no source language, show picker.
+if (!state.src){
+  const detected = detectLang();
+  // don't auto-set; let user pick explicitly on first launch
+  renderPicker('src');
+} else {
+  render();
+}
+
+// Service worker
+if ('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+
+// Warm up voices
+if ('speechSynthesis' in window){
+  speechSynthesis.onvoiceschanged = ()=>{};
+  speechSynthesis.getVoices();
+}
+</script>
+</body>
+</html>

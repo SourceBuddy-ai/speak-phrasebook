@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0b0d10"/>
+  <circle cx="256" cy="256" r="150" fill="none" stroke="#f59e0b" stroke-width="18"/>
+  <path d="M256 130 L256 382 M160 200 L352 200 M140 256 L372 256 M160 312 L352 312" stroke="#f59e0b" stroke-width="14" stroke-linecap="round" fill="none" opacity="0.35"/>
+  <text x="256" y="300" font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="170" font-weight="900" text-anchor="middle" fill="#f59e0b">語</text>
+</svg>
